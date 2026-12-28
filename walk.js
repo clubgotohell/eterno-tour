@@ -3,25 +3,25 @@
 const $=q=>document.querySelector(q),cv=$('#c'),Q=new URLSearchParams(location.search);
 const gl=cv.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'});
 const fail=t=>{$('#msg').textContent=t};
-if(!gl||!gl.getExtension('EXT_color_buffer_float'))return fail('이 브라우저는 3D 화면을 지원하지 않습니다. 최신 크롬이나 사파리로 열어 주세요.');
+if(!gl||!gl.getExtension('EXT_color_buffer_float'))return fail('This browser cannot show 3D. Please use a current Chrome or Safari.');
 const AF=gl.getExtension('EXT_texture_filter_anisotropic');gl.getExtension('OES_texture_float_linear');
 const small=Q.has('phone')||matchMedia('(pointer:coarse)').matches,TS=small?1024:2048;
 // phones close a page that takes too much memory. They get smaller pictures and only the rooms close by; after a crash the page comes back one step lighter
 let mem;try{mem=sessionStorage;mem.getItem('x')}catch(e){mem={getItem:()=>null,setItem(){},removeItem(){}}}
 let lite=0,crashed=0;if(small){lite=Math.min(2,+(Q.get('lite')||mem.getItem('lite2')||0));if(mem.getItem('alive')){crashed=1+ +(mem.getItem('crashed')||0);mem.setItem('crashed',crashed);if(lite<2)lite++}mem.setItem('lite2',lite);mem.setItem('alive','1');const bye=()=>mem.removeItem('alive');addEventListener('pagehide',bye);document.addEventListener('visibilitychange',()=>document.hidden?bye():mem.setItem('alive','1'))}
-cv.addEventListener('webglcontextlost',e=>{e.preventDefault();if(!small)return fail('화면이 멈췄습니다. 새로고침해 주세요.');const n=+(mem.getItem('again')||0);if(n<3){mem.setItem('again',n+1);try{mem.setItem('at',window.WALK?[WALK.S.x,WALK.S.y,WALK.S.yaw*180/Math.PI,WALK.S.pitch*180/Math.PI].join():'')}catch(e){}location.reload()}else{$('#load').classList.remove('off');fail('이 폰에서는 화면이 계속 멈춥니다. 다른 탭을 닫고 다시 열어 주세요.')}});
+cv.addEventListener('webglcontextlost',e=>{e.preventDefault();if(!small)return fail('The view stopped. Please reload the page.');const n=+(mem.getItem('again')||0);if(n<3){mem.setItem('again',n+1);try{mem.setItem('at',window.WALK?[WALK.S.x,WALK.S.y,WALK.S.yaw*180/Math.PI,WALK.S.pitch*180/Math.PI].join():'')}catch(e){}location.reload()}else{$('#load').classList.remove('off');fail('The view keeps stopping on this phone. Close other tabs and open it again.')}});
 // say where it stopped instead of staying silent
-let done=0;const stage=s=>{mem.setItem('stage',s);if(s==='둘러보기')done=1};
-for(const k of['error','unhandledrejection'])addEventListener(k,e=>{if(!done&&!$('#load').classList.contains('off'))fail('여는 중에 멈췄습니다. ('+(mem.getItem('stage')||'')+': '+String(e.message||e.reason&&e.reason.message||e.reason||'').slice(0,160)+')')});
-if(small&&crashed>2){mem.setItem('crashed',0);mem.removeItem('alive');fail('이 폰에서 여러 번 멈췄습니다. 마지막 단계: '+(mem.getItem('stage')||'')+'. 화면을 누르면 다시 엽니다.');$('#load').onclick=()=>location.reload();return}
-if(!window.DecompressionStream)return fail('브라우저가 오래되어 열 수 없습니다. 최신 크롬이나 사파리로 업데이트해 주세요.');
+let done=0;const stage=s=>{mem.setItem('stage',s);if(s==='walk')done=1};
+for(const k of['error','unhandledrejection'])addEventListener(k,e=>{if(!done&&!$('#load').classList.contains('off'))fail('Loading stopped. ('+(mem.getItem('stage')||'')+': '+String(e.message||e.reason&&e.reason.message||e.reason||'').slice(0,160)+')')});
+if(small&&crashed>2){mem.setItem('crashed',0);mem.removeItem('alive');fail('This phone stopped several times. Last step: '+(mem.getItem('stage')||'')+'. Tap to open again.');$('#load').onclick=()=>location.reload();return}
+if(!window.DecompressionStream)return fail('This browser is too old. Please update Chrome or Safari.');
 const gz=r=>new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
 const TRY=(Q.get('film')||'').replace(/[^a-z]/g,''),DIR=(document.currentScript||{dataset:{}}).dataset.dir||'walk/';let got=0;const files=['apt.json','dec.jpg','main.bin.gz','main.lm.gz','doors.bin.gz','grid.gz','near.gz','led.jpg',...[0,1,2,3,4,5,6,7,8].flatMap(i=>['a'+i+'.jpg','n'+i+'.jpg']),...[0,1,2,3].flatMap(i=>['s'+i+'.jpg','sc'+i+'.jpg'])];
 const D={},V=small?4:99,todo=[...files],pull=async()=>{while(todo.length)await get(todo.shift())};   // a phone unpacks four files at a time
 const get=async f=>{const r=await fetch(TRY&&f==='led.jpg'?'films/'+TRY+'.jpg':DIR+(small?f.replace(/^([an]\d|s\d|sc\d|dec)\.jpg/,'$1p.jpg'):f));if(!r.ok)throw f;D[f]=f.endsWith('.json')?await r.json():f.endsWith('.gz')?await gz(r):await createImageBitmap(await r.blob(),{colorSpaceConversion:'none'});$('#bar i').style.width=(++got/(files.length+1)*90)+'%'};
-stage('파일 받기');try{await Promise.all(Array.from({length:Math.min(V,files.length)},pull))}
-catch(e){return fail('파일을 불러오지 못했습니다: '+e)}
-stage('방 준비');const M=D['apt.json'],NL=M.lights.length,F=.85;
+stage('files');try{await Promise.all(Array.from({length:Math.min(V,files.length)},pull))}
+catch(e){return fail('A file could not be loaded: '+e)}
+stage('rooms');const M=D['apt.json'],NL=M.lights.length,F=.85;
 // ------------------------------------------------------------------ helpers
 const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS)){const l=gl.getShaderInfoLog(o);console.error(l);throw Error(l)}return o};
 const prog=(v,f,def='')=>{const p=gl.createProgram(),h='#version 300 es\nprecision highp float;precision highp int;precision highp sampler2DArray;precision highp sampler2DArrayShadow;\n'+def;gl.attachShader(p,sh(gl.VERTEX_SHADER,h+v));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,h+f));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));const u={};for(let i=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i--;){const n=gl.getActiveUniform(p,i).name;u[n.replace('[0]','')]=gl.getUniformLocation(p,n)}return{p,u}};
@@ -62,12 +62,12 @@ const lmt=(z,buf)=>{const n=M.pk[z].lm,mk=o=>{const t=tex(gl.TEXTURE_2D);gl.texI
 const img=(b,w)=>{const t=tex(gl.TEXTURE_2D,{min:gl.LINEAR_MIPMAP_LINEAR,wrap:w,wt:gl.CLAMP_TO_EDGE});gl.texImage2D(gl.TEXTURE_2D,0,gl.SRGB8_ALPHA8,gl.RGBA,gl.UNSIGNED_BYTE,b);gl.generateMipmap(gl.TEXTURE_2D);if(AF)gl.texParameterf(gl.TEXTURE_2D,AF.TEXTURE_MAX_ANISOTROPY_EXT,8);b.close();return t};
 let tE=img(D['led.jpg'],gl.CLAMP_TO_EDGE);const tDec=img(D['dec.jpg'],gl.CLAMP_TO_EDGE);
 // ------------------------------------------------------------------ hour of the day: one mix of baked lamps, baked daylight, backdrop and exposure
-const HOURS={day:{ko:'낮',view:'view.jpg',sky:2.2,l:[1,1,1],ex:1.45,led:2.2},dusk:{ko:'해 질 녘',view:'view_dusk.jpg',sky:.42,l:[.050,.048,.096],ex:2.5,led:1.45},night:{ko:'밤',view:'view_night.jpg',sky:.5,l:[.0035,.0045,.0085],ex:2.5,led:1.35}};
+const HOURS={day:{ko:'Day',view:'view.jpg',sky:2.2,l:[1,1,1],ex:1.45,led:2.2},dusk:{ko:'Dusk',view:'view_dusk.jpg',sky:.42,l:[.050,.048,.096],ex:2.5,led:1.45},night:{ko:'Night',view:'view_night.jpg',sky:.5,l:[.0035,.0045,.0085],ex:2.5,led:1.35}};
 const mx=gl.getParameter(gl.MAX_TEXTURE_SIZE),VT={},viewTex=async h=>{if(VT[h])return VT[h];const r=await fetch(DIR+(small?HOURS[h].view.replace('.jpg','p.jpg'):HOURS[h].view));if(!r.ok)throw HOURS[h].view;let b=await createImageBitmap(await r.blob(),{colorSpaceConversion:'none'});const w=Math.min(mx,small?4096:8192);if(b.width>w)b=await createImageBitmap(b,{resizeWidth:w,resizeHeight:Math.round(b.height*w/b.width)});return VT[h]=img(b,gl.REPEAT)};
 // the near half circles, finer than the big picture: north (road, park) and south (the blocks). They come once the house stands
 const HI={on:0},hiTex=async h=>{if(HI[h])return HI[h];const e=(h==='day'?'':'_'+h)+(small?'p.jpg':'.jpg'),t=[];for(const k of['n','s']){const r=await fetch(DIR+'view_'+k+e);if(!r.ok)throw k+e;t.push(img(await createImageBitmap(await r.blob(),{colorSpaceConversion:'none'}),gl.CLAMP_TO_EDGE))}return HI[h]=t};
 let hour=HOURS[Q.get('time')]?Q.get('time'):'dusk';const now=h=>({ha:h,hb:h,a:VT[h],b:VT[h],k:0,sky:[HOURS[h].sky,HOURS[h].sky],l:HOURS[h].l,ex:HOURS[h].ex,led:HOURS[h].led});
-try{await viewTex(hour)}catch(e){return fail('파일을 불러오지 못했습니다: '+e)}
+try{await viewTex(hour)}catch(e){return fail('A file could not be loaded: '+e)}
 let A=now(hour);
 // ------------------------------------------------------------------ the two films on the LED walls, one after the other in one file (the still stays until it plays)
 // the light file starts from the line at once; meanwhile each file is fetched whole and then played from memory, so a slow line can never stop it
@@ -118,6 +118,8 @@ in float cz;
 centroid in vec3 P,N,I;centroid in vec2 U;centroid in vec4 T;centroid in vec3 K;uint id,zi;float me;out vec4 o;
 uniform vec3 eye;uniform sampler2DArray tA,tN,tSc,tSh;uniform sampler2D tL,tLs,tLd,tE,tR;uniform vec3 skl;uniform float led;uniform sampler2DArrayShadow tS;uniform mediump sampler2DArray tP;
 uniform vec4 lp[NL],ld[NL];uniform vec3 lc[NL];uniform mat4 lm[NL];uniform vec4 pp[NP];uniform vec3 pa[NP],pb[NP];uniform float mode;uniform vec2 res;uniform float clipz;uniform vec4 cp;uniform ivec2 zr[NZ];uniform sampler2D tD;
+// the model seen from outside: cut open at a height, zones laid on the floor; plus finishes that can be exchanged
+uniform float topz,botz,ink,xk,rvw;uniform vec4 zb[24],zc[24];uniform int zn;uniform vec4 flr;uniform vec3 sof;uniform vec2 fly;
 // scale (repeats per metre), normal strength
 const vec2 MS[9]=vec2[9](vec2(.36,.30),vec2(.30,.45),vec2(.8,.25),vec2(2.6,.8),vec2(.62,1.3),vec2(.55,.15),vec2(1.5,.7),vec2(.8,.8),vec2(1.,.5));
 const vec3 MA[9]=vec3[9](vec3(.1956,.1438,.087),vec3(.4907),vec3(.2946,.3054,.3205),vec3(.0818,.0236,.0031),vec3(.4079,.3461,.278),vec3(.0511,.0555,.0532),vec3(.2938,.4193,.6246),vec3(.5099,.4446,.3012),vec3(.0197,.0214,.0283));
@@ -127,7 +129,9 @@ vec3 gN=vec3(0);
 vec3 probe(vec3 p,vec3 r,float lod){vec3 pq=p+gN;ivec2 pr=zr[int(zi)];vec3 s=vec3(0);float W=0.,bd=1e9;int bi=pr.x;for(int i=pr.x;i<pr.y;i++){vec3 q=max(pa[i]-pq,pq-pb[i]);float d=max(q.x,max(q.y,q.z)),w=clamp(1.-d/pp[i].w,0.,1.);if(d<bd){bd=d;bi=i;}w*=w;if(w<=0.)continue;s+=w*one(i,p,r,lod);W+=w;}return W>0.?s/W:one(bi,p,r,lod);}
 float D(float a,float h){float x=h*h*(a*a-1.)+1.;return a*a/(PI*x*x);}
 void main(){id=uint(K.x+.5);me=K.y;zi=uint(K.z+.5);
- if(cz<clipz||dot(cp,vec4(P,1))<0.)discard;
+ if(cz<clipz||dot(cp,vec4(P,1))<0.||topz>0.&&P.z>topz||P.z<botz)discard;
+ if(topz>0.&&(P.x+15.2)/31.2-rvw*1.5+.15*(1.-(P.y+7.)/14.6)>-.12)discard;
+ if(topz>0.&&!gl_FrontFacing&&(id<3u||id==9u)){o=vec4(vec3(.012,.013,.014)*xk,1);return;}   // the cut through a wall
  if(id==7u){vec2 lu=P.y<-1.?vec2(.174+(.06-P.x)/6.40*.826,(5.21-P.z)/4.36):vec2(.02+.96*(abs(N.x)>.5?3.61+P.y-.12:10.28-P.x)/7.52,(5.25-P.z)/4.4);vec3 c=texture(tE,lu).rgb;float d=distance(P,eye);
   if(P.y<-1.?eye.y<P.y:abs(N.x)>.5?eye.x>P.x:eye.y>P.y){o=vec4(vec3(.002),1);return;}   // the back of a panel gives no light
   // real panels show their pixel pitch up close
@@ -148,14 +152,14 @@ void main(){id=uint(K.x+.5);me=K.y;zi=uint(K.z+.5);
  if(id<6u||id>=14u&&id<17u){int k=id<6u?int(id):int(id)-8;float s=MS[k].x,ns=MS[k].y;vec3 w=pow(abs(G),vec3(6.));w/=w.x+w.y+w.z;vec3 q=P*s;if(id==1u&&T.r<.95)q+=vec3(.37,.61,.13);
   vec3 a=vec3(0),c3=vec3(0);vec3 tn=vec3(0);float r=0.;
   vec2 ux=q.yz,uy=q.xz,uz=q.xy;
-  float L=float(k);
+  float L=k==0?fly.x:float(k);
   #define TRI(W,UV,AX,AY,AZ) if(W>.02){vec2 u_=vec2(UV.x,-UV.y);a+=W*texture(tA,vec3(u_,L)).rgb;c3+=W*texture(tA,vec3(u_*.173+.31,L)).rgb;vec3 x_=texture(tN,vec3(u_,L)).rgb;r+=W*x_.z;vec2 d_=(x_.xy*2.-1.)*ns;tn+=W*(d_.x*AX+d_.y*AY);}
   TRI(w.x,ux,vec3(0,1,0),vec3(0,0,1),0) TRI(w.y,uy,vec3(1,0,0),vec3(0,0,1),0) TRI(w.z,uz,vec3(1,0,0),vec3(0,1,0),0)
   vec3 mc=mix(vec3(1),clamp(c3/MA[k],.4,1.8),k==2||k==5?.25:k==3?.18:.7);alb=a*mc;n=normalize(G+tn);
-  if(k==0){float y=dot(alb,vec3(.3,.6,.1));alb=y/.1425*vec3(.284,.294,.308);float cl=dot(c3,vec3(.33))/.142;ro=clamp(.56+.36*(r-.6)+.25*(1.-cl),.46,.8);}
+  if(k==0){float y=dot(alb,vec3(.3,.6,.1));alb=y/fly.y*flr.rgb;float cl=dot(c3,vec3(.33))/.142;ro=clamp(.56+flr.a+.36*(r-.6)+.25*(1.-cl),.18,.8);}
   else if(k==1){float y=dot(alb,vec3(.33))/.49;alb=vec3(.285,.262,.232)*pow(y,1.5)*T.rgb;ro=clamp(.50+.5*(r-.3),.4,.95);}
   else if(k==2){alb=vec3(.40,.385,.365)*(alb/MA[2]);float gx=max(abs(dFdx(P.x+P.y)),abs(dFdy(P.x+P.y)));ro=clamp(T.a*.95+(r-.47)*.5,.14,.6);}
-  else if(k==3){alb=vec3(.0076,.0074,.0073)*mix(vec3(1),vec3(dot(alb/MA[3],vec3(.33))),.7);ro=clamp(.47+(r-.62)*.8,.36,.8);}
+  else if(k==3){alb=sof*mix(vec3(1),vec3(dot(alb/MA[3],vec3(.33))),.7);ro=clamp(.47+(r-.62)*.8,.36,.8);}
   else if(k==4){alb=pow(alb,vec3(1.15))*T.rgb*.95;ro=clamp(r+.12,.45,1.);}
   else if(k==5){alb=pow(alb,vec3(1.25))*T.rgb;ro=T.a+(r-.11)*.4;}
   else{alb=T.rgb*clamp(dot(a/MA[k],vec3(.333)),.2,2.2);ro=k==8?.75+(r-.59)*.6:.92;}
@@ -194,7 +198,9 @@ void main(){id=uint(K.x+.5);me=K.y;zi=uint(K.z+.5);
  sp+=env*(F0*ab.x+ab.y)*occ;
  if(id==2u||id==6u){float e=length(fwidth(N)),g=abs(dot(normalize(N),V));sp*=mix(1.,id==2u?.08:.4,smoothstep(.12,.5,e))*mix(1.,smoothstep(.002,.03,g),id==2u?1.:0.);}   // rounded edges thinner than a pixel: their glint would break into dots
  
- o=vec4(min(c+sp,vec3(60.)),1);}`;
+ vec3 q_=c+sp;if(ink>0.){float w=clamp(G.z,0.,1.);q_=mix(q_,xk*(vec3(.020,.022,.025)+vec3(.05,.053,.058)*smoothstep(.0,.35,P.z-.9)*w+dot(q_,vec3(.33))/xk*vec3(.10)),ink);}
+ if(zn>0&&G.z>.6&&P.z<1.5)for(int i=0;i<zn;i++){vec4 b=zb[i];if(P.x>b.x&&P.y>b.y&&P.x<b.z&&P.y<b.w){q_=mix(q_,zc[i].rgb*xk*(.55+.45*clamp(dot(q_,vec3(.33))/xk*4.,0.,1.6)),zc[i].a);break;}}
+ o=vec4(min(q_,vec3(60.)),1);}`;
 const PM=prog(VS,FS,DEF);
 const SKYF=COMMON+`in vec3 d;uniform vec3 eye;out vec4 o;
 // daylight never shows through joints: a ray that would pass a room that is not drawn, or the slabs, ends in the dark
@@ -258,12 +264,14 @@ gl.useProgram(PM.p);setL(PM.u);
 const texs=()=>{bind(0,gl.TEXTURE_2D_ARRAY,tA);bind(1,gl.TEXTURE_2D_ARRAY,tN);bind(3,gl.TEXTURE_2D,tE);bind(5,gl.TEXTURE_2D_ARRAY,tS);bind(6,gl.TEXTURE_2D_ARRAY,tP);bind(7,gl.TEXTURE_2D,A.a);bind(11,gl.TEXTURE_2D,A.b);bind(8,gl.TEXTURE_2D_ARRAY,tSc);bind(9,gl.TEXTURE_2D_ARRAY,tSh);bind(13,gl.TEXTURE_2D,tDec)};
 const inv=m=>{const a=m,o=new Float32Array(16),b00=a[0]*a[5]-a[1]*a[4],b01=a[0]*a[6]-a[2]*a[4],b02=a[0]*a[7]-a[3]*a[4],b03=a[1]*a[6]-a[2]*a[5],b04=a[1]*a[7]-a[3]*a[5],b05=a[2]*a[7]-a[3]*a[6],b06=a[8]*a[13]-a[9]*a[12],b07=a[8]*a[14]-a[10]*a[12],b08=a[8]*a[15]-a[11]*a[12],b09=a[9]*a[14]-a[10]*a[13],b10=a[9]*a[15]-a[11]*a[13],b11=a[10]*a[15]-a[11]*a[14],d=1/(b00*b11-b01*b10+b02*b09+b03*b08-b04*b07+b05*b06);
  o[0]=(a[5]*b11-a[6]*b10+a[7]*b09)*d;o[1]=(a[2]*b10-a[1]*b11-a[3]*b09)*d;o[2]=(a[13]*b05-a[14]*b04+a[15]*b03)*d;o[3]=(a[10]*b04-a[9]*b05-a[11]*b03)*d;o[4]=(a[6]*b08-a[4]*b11-a[7]*b07)*d;o[5]=(a[0]*b11-a[2]*b08+a[3]*b07)*d;o[6]=(a[14]*b02-a[12]*b05-a[15]*b01)*d;o[7]=(a[8]*b05-a[10]*b02+a[11]*b01)*d;o[8]=(a[4]*b10-a[5]*b08+a[7]*b06)*d;o[9]=(a[1]*b08-a[0]*b10-a[3]*b06)*d;o[10]=(a[12]*b04-a[13]*b02+a[15]*b00)*d;o[11]=(a[9]*b02-a[8]*b04-a[11]*b00)*d;o[12]=(a[5]*b07-a[4]*b09-a[6]*b06)*d;o[13]=(a[0]*b09-a[1]*b07+a[2]*b06)*d;o[14]=(a[13]*b01-a[12]*b03-a[14]*b00)*d;o[15]=(a[8]*b03-a[9]*b01+a[10]*b00)*d;return o};
+let RIG=null,ad=1,adT=1;const FIN={floor:[.284,.294,.308,0],fly:[0,.1425],sofa:[.0076,.0074,.0073]};
+const setX=(u,g)=>{gl.uniform1f(u.topz,g&&g.top||0);gl.uniform1f(u.botz,g&&g.bot||-99);gl.uniform1f(u.ink,g&&g.ink||0);gl.uniform1f(u.rvw,g&&g.draw!=null?g.draw:1);gl.uniform1f(u.xk,1/Math.max(.1,A.ex*ad));const z=g&&g.zones||[];gl.uniform1i(u.zn,z.length);if(z.length){gl.uniform4fv(u.zb,z.flatMap(q=>q.r));gl.uniform4fv(u.zc,z.flatMap(q=>q.c))}gl.uniform4fv(u.flr,FIN.floor);gl.uniform2fv(u.fly,FIN.fly);gl.uniform3fv(u.sof,FIN.sofa)};
 const setA=u=>{gl.uniform1f(u.vk,A.k);gl.uniform2fv(u.sky,A.sky);if(u.skl)gl.uniform3fv(u.skl,A.l);if(u.led)gl.uniform1f(u.led,A.led)};
-function scene(vp,eye,w,h,mode,o={}){const zs=seen(o.at||eye),u=PM.u;
+function scene(vp,eye,w,h,mode,o={}){const zs=o.doll?Object.keys(PK).filter(k=>k!=='doors'):seen(o.at||eye),u=PM.u;
  gl.viewport(0,0,w,h);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);gl.disable(gl.BLEND);gl.frontFace(o.flip?gl.CW:gl.CCW);texs();
- gl.useProgram(PM.p);bind(4,gl.TEXTURE_2D,mode?tR:black);gl.uniformMatrix4fv(u.vp,false,vp);gl.uniform3fv(u.eye,eye);gl.uniform1f(u.mode,mode);gl.uniform2f(u.res,w,h);gl.uniform1f(u.clipz,o.clip||-9);gl.uniform4fv(u.cp,o.cp||[0,0,0,1]);gl.uniform4f(u.dr,0,0,0,0);setA(u);
+ gl.useProgram(PM.p);bind(4,gl.TEXTURE_2D,mode?tR:black);gl.uniformMatrix4fv(u.vp,false,vp);gl.uniform3fv(u.eye,eye);gl.uniform1f(u.mode,mode);gl.uniform2f(u.res,w,h);gl.uniform1f(u.clipz,o.clip||-9);gl.uniform4fv(u.cp,o.cp||[0,0,0,1]);gl.uniform4f(u.dr,0,0,0,0);setA(u);setX(u,o.rig);
  for(const z of zs){const k=PK[z];gl.bindVertexArray(k.v);bind(2,gl.TEXTURE_2D,k.L);bind(10,gl.TEXTURE_2D,k.Ls);bind(14,gl.TEXTURE_2D,k.Ld||black);draw(o.cull?k.nofloor:k.opq)}
- doorsDraw(u);gl.frontFace(gl.CCW);
+ doorsDraw(u);gl.frontFace(gl.CCW);if(o.doll)return;
  const B=[...SOLID.flat(),...RECT.filter(q=>!zs.includes(q.z)).flatMap(({r})=>[r[0]+.1,r[1]+.12,r[2]-.1,r[3]-.12])];gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);
  for(const[p,far]of mode&&CARS.on?[[PN,0],[PQ,2],[PSky,1]]:[[PN,0],[PSky,1]]){gl.useProgram(p.p);setA(p.u);gl.uniform3fv(p.u.eye,eye);gl.uniform4fv(p.u.cp,o.cp||[0,0,0,1]);gl.uniform1i(p.u.nb,B.length/4);if(B.length)gl.uniform4fv(p.u.bx,B);
   hiBind(p.u);if(far===2)CARS.draw(vp,eye);else if(far){gl.depthMask(false);gl.bindVertexArray(empty);gl.uniformMatrix4fv(p.u.iv,false,inv(vp));gl.drawArrays(gl.TRIANGLES,0,3)}else{gl.depthRange(.999,1.);gl.uniformMatrix4fv(p.u.vp,false,vp);gl.bindVertexArray(NV.o);gl.drawArrays(gl.TRIANGLES,0,NV.n);gl.depthRange(0,1)}}
@@ -283,7 +291,7 @@ for(int i=0;i<96;i++){float x=fract(float(i)*.61803399),y=(float(i)+.5)/96.,ct=s
    for(let m=0;m<OM;m++){gl.framebufferTextureLayer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,nt,m,i);gl.viewport(0,0,OS>>m,OS>>m);const r=m/(OM-1)/1.55;gl.uniform1f(PF.u.a,r*r);gl.drawArrays(gl.TRIANGLES,0,3)}
    bind(0,gl.TEXTURE_CUBE_MAP,null);A=keep;shutAll=0;say&&say((pass*L.length+ord+1)/(passes*L.length));await new Promise(r=>say?setTimeout(r):requestAnimationFrame(()=>setTimeout(r)))}
   if(pass==passes-1)return nt;if(!only){gl.deleteTexture(tP);tP=nt}}}}
-stage('빛 준비');const PC={};tP=PC[hour]=await capture(2,A,k=>$('#bar i').style.width=90+k*10+'%');await capture(4,A,null,[7]);   // the oval of steel throws its own light around many times
+stage('light');const PC={};tP=PC[hour]=await capture(2,A,k=>$('#bar i').style.width=90+k*10+'%');await capture(4,A,null,[7]);   // the oval of steel throws its own light around many times
 // change the hour: get everything ready first, then let the light move over in one breath
 let turn=null,busy=0,want=null;const smooth=x=>x*x*(3-2*x),mixv=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k),mark=(h=hour)=>document.querySelectorAll('#hour button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.h===h));
 const settle=()=>{busy=0;const w=want;want=null;if(w&&w!==hour)setHour(w)};
@@ -320,7 +328,7 @@ const act=()=>{$('#help').classList.add('off')};
 addEventListener('keydown',e=>{const k=K[e.code];if(k){key[k]=1;e.preventDefault();act()}});addEventListener('keyup',e=>{const k=K[e.code];if(k)key[k]=0});addEventListener('blur',()=>{for(const k in key)key[k]=0});
 let pid=null,px,py;cv.addEventListener('pointerdown',e=>{pid=e.pointerId;px=e.clientX;py=e.clientY;cv.setPointerCapture(pid)});cv.addEventListener('pointermove',e=>{if(e.pointerId!==pid)return;const k=.0032*(small?1.5:1);S.ty+=(e.clientX-px)*k;S.tp=Math.max(-1.2,Math.min(1.2,S.tp+(e.clientY-py)*k));px=e.clientX;py=e.clientY});const up=e=>{if(e.pointerId===pid)pid=null};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 let jx=0,jy=0;const st=$('#stick'),kn=$('#stick i');st.addEventListener('pointerdown',e=>{st.setPointerCapture(e.pointerId);jm(e);act()});const jm=e=>{const b=st.getBoundingClientRect();let x=(e.clientX-b.left-56)/42,y=(e.clientY-b.top-56)/42;const l=Math.max(1,Math.hypot(x,y));jx=x/l;jy=-y/l;kn.style.transform=`translate(${jx*36}px,${-jy*36}px)`};st.addEventListener('pointermove',e=>{if(e.buttons||e.pressure)jm(e)});['pointerup','pointercancel'].forEach(n=>st.addEventListener(n,()=>{jx=jy=0;kn.style.transform=''}));
-$('#help').textContent=small?'화면을 밀어 둘러보고, 왼쪽 원으로 걷습니다. 문은 다가가거나 누르면 열립니다.':'W A S D로 걷고, 마우스로 끌어 둘러봅니다. Shift를 누르면 빨리 걷습니다. 문은 다가가거나 누르면 열립니다. 1, 2, 3으로 시간대를 바꿉니다.';
+$('#help').textContent=small?'Swipe to look, use the circle to walk. Doors open when you walk up to them or tap them.':'Walk with W A S D, drag to look, hold Shift to go faster. Doors open when you walk up to them or click them. Press 1, 2 or 3 to change the time of day.';
 function step(dt){if(key.L)S.ty+=1.5*dt;if(key.R)S.ty-=1.5*dt;const q=1-Math.exp(-dt*16);S.yaw+=(S.ty-S.yaw)*q;S.pitch+=(S.tp-S.pitch)*q;
  let f=(key.f?1:0)-(key.b?1:0)+jy,r=(key.r?1:0)-(key.l?1:0)+jx;const l=Math.max(1,Math.hypot(f,r)),sp=key.s?2.6:1.35;f*=sp/l;r*=sp/l;const c=Math.cos(S.yaw),s=Math.sin(S.yaw),k=1-Math.exp(-dt*7);S.vx+=(c*f+s*r-S.vx)*k;S.vy+=(s*f-c*r-S.vy)*k;
  const n=Math.max(1,Math.ceil(Math.hypot(S.vx,S.vy)*dt/.03));for(let i=0;i<n;i++){const dx=S.vx*dt/n,dy=S.vy*dt/n;if(free(S.x+dx,S.y+dy)){S.x+=dx;S.y+=dy;continue}
@@ -355,6 +363,10 @@ async function near2(){window.WALK.ready=1;const bad={};for(;;){await wait(250);
  const have=ROOMS.filter(k=>PK[k]&&k!==zoneAt(S.x,S.y)&&!DOOR.some(d=>d.zone===k&&(d.t>.001||d.want))).sort((a,b)=>roomDist(b)-roomDist(a));while(ROOMS.filter(k=>PK[k]).length>1&&have.length)letGo(have.shift());
  try{await room(z)}catch(e){bad[z]=(bad[z]||0)+1;console.error('room',z,e);DOOR.forEach(d=>{if(d.zone===z)d.wait=0})}}}
 async function rooms(){if(small)return near2();while(line.length){const z=line.shift();try{await room(z)}catch(e){console.error('room',z,e);DOOR.forEach(d=>{if(d.zone===z)d.wait=0})}await wait(30)}window.WALK.ready=1}
+// the cut through the walls when the model is opened from above: one drawing (walk_section.py), laid at the height of the cut
+let tK=null;const PK_=prog(`uniform mat4 vp;uniform float z;out vec2 u;void main(){u=vec2((gl_VertexID<<1)&2,gl_VertexID&2)*.5;u=vec2(gl_VertexID==1||gl_VertexID==2||gl_VertexID==4?1.:0.,gl_VertexID==2||gl_VertexID==4||gl_VertexID==5?1.:0.);gl_Position=vp*vec4(-15.2+31.2*u.x,-7.+14.6*u.y,z,1.);}`,`uniform sampler2D k;uniform vec4 c;uniform float rv;in vec2 u;out vec4 o;void main(){float a=texture(k,vec2(u.x,1.-u.y)).r;float w=u.x-rv*1.5+.15*(1.-u.y);a*=smoothstep(.0,-.05,w);if(a<.02)discard;o=vec4(c.rgb,a*c.a);}`);
+if(Q.has('stage'))fetch(DIR+'cut.png').then(r=>r.blob()).then(b=>createImageBitmap(b,{colorSpaceConversion:'none'})).then(b=>{const k=tex(gl.TEXTURE_2D,{min:gl.LINEAR_MIPMAP_LINEAR});gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,b);gl.generateMipmap(gl.TEXTURE_2D);if(AF)gl.texParameterf(gl.TEXTURE_2D,AF.TEXTURE_MAX_ANISOTROPY_EXT,8);tK=k}).catch(e=>console.warn('cut',e));
+const capDraw=(vp,g)=>{if(!tK||!g.top)return;const q=1/Math.max(.1,A.ex*ad),i=g.ink||0,c=[.50,.48,.45].map(v=>(v+(1.25-v)*i)*q);gl.useProgram(PK_.p);gl.uniformMatrix4fv(PK_.u.vp,false,vp);gl.uniform1f(PK_.u.z,g.top+.002);gl.uniform1f(PK_.u.rv,g.draw??1);gl.uniform4f(PK_.u.c,...c,g.cap??1);gl.uniform1i(PK_.u.k,0);bind(0,gl.TEXTURE_2D,tK);gl.bindVertexArray(empty);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.drawArrays(gl.TRIANGLES,0,6);gl.disable(gl.BLEND)};
 // ------------------------------------------------------------------ mirrors: each one shows its room, drawn a second time from behind the glass
 const MIR=[['gym',[1,0,0],8.5,[-6.215,-2.895,.99,3.39]],['gym',[0,-1,0],-2.905,[8.5,12.1,.99,3.39]],['gym',[0,1,0],-6.212,[8.5,12.72,.99,3.39]],['gym',[-1,0,0],12.722,[-6.215,-2.895,.99,3.39]],['wc1',[0,1,0],-2.85,[-13.19,-12.8,2.47,3.41]],['guest',[0,-1,0],-1.529,[-9.13,-8.74,2.07,3.01]],['master',[0,-1,0],-1.531,[9.86,10.25,2.07,3.01]]];
 let fbX,fbXm,tX,xw=0,xh=0,rX=[];
@@ -367,22 +379,23 @@ function mirrors(vp,e,w,h){const zs=seen(e);let n=0;for(const[z,N,c,q]of MIR){if
   gl.bindFramebuffer(gl.FRAMEBUFFER,fbM);gl.viewport(0,0,w,h);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(false);gl.useProgram(PX.p);bind(12,gl.TEXTURE_2D,tX);gl.uniformMatrix4fv(PX.u.vp,false,vp);gl.uniform4f(PX.u.dr,0,0,0,0);if(PX.u.clipz)gl.uniform1f(PX.u.clipz,-9);gl.uniform2f(PX.u.res,w,h);gl.uniform4f(PX.u.mp,...N,D);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(-1,-8);gl.bindVertexArray(PK[z].v);draw(PK[z].ranges.find(r=>r.k==='mirror'));gl.disable(gl.POLYGON_OFFSET_FILL);gl.depthMask(true);if(++n>=3)break}return n}
 // ------------------------------------------------------------------ frame
 const GN=4.26,GS=-4.62;let scale=+(Q.get('scale')||1),last=0,avg=16,cnt=0,fc=0;const EX=+(Q.get('ex')||0);
-let ad=1,adT=1,pb=null,mT=0;const lumOf=(p,n)=>{let a=0,w=0;for(let i=0;i<n;i++){const l=.2126*p[i*4]+.7152*p[i*4+1]+.0722*p[i*4+2];a+=Math.log(Math.min(l,4)+2e-4);w++}return Math.exp(a/w)};
+let pb=null,mT=0;const lumOf=(p,n)=>{let a=0,w=0;for(let i=0;i<n;i++){const l=.2126*p[i*4]+.7152*p[i*4+1]+.0722*p[i*4+2];a+=Math.log(Math.min(l,4)+2e-4);w++}return Math.exp(a/w)};
 const DIM=+(Q.get('dim')||.86),KEY={day:.075,dusk:.030,night:.026};let lum=0,WB=null;   // the eye adapts: rooms with lamps only are read almost neutral, the rest stays warm
 const goal=()=>Math.max(.85,Math.min(3.2,Math.pow(KEY[hour]/Math.max(lum,1e-5),.55)))*DIM*(/music|booth/.test(zoneAt(S.x,S.y))?.6:1);
 function meter(now){const b=bl[bl.length-1],n=b.w*b.h;if(now){const p=new Float32Array(n*4);gl.bindFramebuffer(gl.FRAMEBUFFER,b.f);gl.readPixels(0,0,b.w,b.h,gl.RGBA,gl.FLOAT,p);lum=lumOf(p,n);ad=adT=goal();return}
  if(pb){if(gl.clientWaitSync(pb.s,0,0)===gl.TIMEOUT_EXPIRED)return;gl.bindBuffer(gl.PIXEL_PACK_BUFFER,pb.b);const p=new Float32Array(pb.n*4);gl.getBufferSubData(gl.PIXEL_PACK_BUFFER,0,p);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);gl.deleteBuffer(pb.b);gl.deleteSync(pb.s);lum=lumOf(p,pb.n);adT=goal();pb=null;return}
  if(++mT<12)return;mT=0;const q=gl.createBuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,b.f);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,q);gl.bufferData(gl.PIXEL_PACK_BUFFER,n*16,gl.STREAM_READ);gl.readPixels(0,0,b.w,b.h,gl.RGBA,gl.FLOAT,0);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);pb={b:q,n,s:gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)};gl.flush()}
 function render(){const dpr=Math.min(devicePixelRatio||1,small?[1.6,1.25,1][lite]:2),w=Math.max(64,Math.round(cv.clientWidth*dpr*scale)),h=Math.max(64,Math.round(cv.clientHeight*dpr*scale));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}sizeTo(w,h);
- const e=[S.x,S.y,S.eye],cp=Math.cos(S.pitch),f=[Math.cos(S.yaw)*cp,Math.sin(S.yaw)*cp,Math.sin(S.pitch)],as=w/h,fy=as>1?2*Math.atan(Math.tan(.70)/Math.min(as,1.9)):1.15,P=persp(fy,as,.05,3000),vp=mul(P,look(e,f,[0,0,1]));
- const mir=new Float32Array([1,0,0,0,0,1,0,0,0,0,-1,0,0,0,2*F,1]);gl.bindFramebuffer(gl.FRAMEBUFFER,fbR);scene(mul(vp,mir),[e[0],e[1],2*F-e[2]],RW,RH,0,{clip:F+.004,cull:1,flip:1,at:e});bind(4,gl.TEXTURE_2D,tR);gl.generateMipmap(gl.TEXTURE_2D);
+ const e=[S.x,S.y,S.eye],cp=Math.cos(S.pitch),f=[Math.cos(S.yaw)*cp,Math.sin(S.yaw)*cp,Math.sin(S.pitch)],as=w/h,fy=as>1?2*Math.atan(Math.tan(.70)/Math.min(as,1.9)):1.15,P=persp(fy,as,.05,3000);let vp=mul(P,look(e,f,[0,0,1]));
+ if(RIG){if(RIG.fov){const q=persp(RIG.fov,as,RIG.near||.05,RIG.near>1?RIG.near*40:3000);q[8]=-(RIG.sx||0);q[9]=-(RIG.sy||0);vp=mul(q,look(e,f,RIG.up||[0,0,1]))}}const doll=RIG&&RIG.doll;
+ if(!doll){const mir=new Float32Array([1,0,0,0,0,1,0,0,0,0,-1,0,0,0,2*F,1]);gl.bindFramebuffer(gl.FRAMEBUFFER,fbR);scene(mul(vp,mir),[e[0],e[1],2*F-e[2]],RW,RH,0,{clip:F+.004,cull:1,flip:1,at:e});bind(4,gl.TEXTURE_2D,tR);gl.generateMipmap(gl.TEXTURE_2D);
  // the big panes mirror the real room: same lamps, same places, same film
  let gp=0;if(seen(e).includes('main')){const c=e[1]<-1.2?GS:GN,s=Math.sign(e[1]-c)||1,hf=Math.atan(Math.tan(fy/2)*as);if(-s*f[1]>-Math.sin(hf+.02)){gp=c;gl.bindFramebuffer(gl.FRAMEBUFFER,fbG);scene(mul(vp,new Float32Array([1,0,0,0,0,-1,0,0,0,0,1,0,0,2*c,0,1])),[e[0],2*c-e[1],e[2]],RW,RH,0,{cp:[0,s,0,-s*c],flip:1,at:e,noglass:1})}}
- gl.bindFramebuffer(gl.FRAMEBUFFER,fbM);scene(vp,e,w,h,1,{gp});mirrors(vp,e,w,h);gl.bindFramebuffer(gl.READ_FRAMEBUFFER,fbM);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,fbC);gl.blitFramebuffer(0,0,w,h,0,0,w,h,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER,[gl.COLOR_ATTACHMENT0,gl.DEPTH_ATTACHMENT]);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,fbM);scene(vp,e,w,h,1,{gp,rig:RIG});mirrors(vp,e,w,h)}else{gl.bindFramebuffer(gl.FRAMEBUFFER,fbM);const b=RIG.bg||[.0042,.0048,.0053],q=1/Math.max(.1,A.ex*ad);gl.clearColor(b[0]*q,b[1]*q,b[2]*q,1);scene(vp,e,w,h,0,{doll:1,rig:RIG});capDraw(vp,RIG);gl.clearColor(0,0,0,1)}window.WALK&&(WALK.vp=vp);gl.bindFramebuffer(gl.READ_FRAMEBUFFER,fbM);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,fbC);gl.blitFramebuffer(0,0,w,h,0,0,w,h,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER,[gl.COLOR_ATTACHMENT0,gl.DEPTH_ATTACHMENT]);
  gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(empty);let src=tC;gl.useProgram(PD.p);gl.uniform1i(PD.u.t,0);for(const b of bl){gl.bindFramebuffer(gl.FRAMEBUFFER,b.f);gl.viewport(0,0,b.w,b.h);bind(0,gl.TEXTURE_2D,src);gl.drawArrays(gl.TRIANGLES,0,3);src=b.t}
  gl.useProgram(PU.p);gl.uniform1i(PU.u.t,0);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);for(let i=bl.length-1;i>0;i--){const b=bl[i-1];gl.bindFramebuffer(gl.FRAMEBUFFER,b.f);gl.viewport(0,0,b.w,b.h);bind(0,gl.TEXTURE_2D,bl[i].t);gl.drawArrays(gl.TRIANGLES,0,3)}gl.disable(gl.BLEND);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.useProgram(PT.p);gl.uniform1i(PT.u.t,0);gl.uniform1i(PT.u.b,1);gl.uniform1f(PT.u.ex,EX||A.ex*ad);{const g=/music|booth/.test(zoneAt(S.x,S.y))?[.80,1,1.46]:[.96,1,1.09];WB=WB?WB.map((v,i)=>v+(g[i]-v)*.05):g}gl.uniform3fv(PT.u.wb,WB);gl.uniform1f(PT.u.tm,fc%64);bind(0,gl.TEXTURE_2D,tC);bind(1,gl.TEXTURE_2D,bl[0].t);gl.drawArrays(gl.TRIANGLES,0,3);fc++}
-function loop(t){const dt=Math.min(.05,(t-last)/1000||.016);const real=Math.min(.4,(t-last)/1000||.016);last=t;step(dt);doors(dt);turning(real);reel();render();meter();ad+=(adT-ad)*(1-Math.exp(-dt*2.2));if(!document.hidden&&!Q.get('scale')){avg+=(dt*1000-avg)*.05;if(++cnt>90){if(avg>24&&scale>.5){scale=Math.max(.5,scale*.85);cnt=0}else if(avg<13&&scale<1){scale=Math.min(1,scale*1.08);cnt=30}}}requestAnimationFrame(loop)}
-window.WALK={HI,CARS,hiTex,meter,get lum(){return[lum,ad]},S,DOOR,PK,toggle,doors,cell,zoneAt,gl,get film(){return film},reel,setHour,get hour(){return hour},get busy(){return busy},step,render,free,time(n=20){const p=new Uint8Array(4),t=performance.now();for(let i=0;i<n;i++){render();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,p)}return{ms:(performance.now()-t)/n,w:cv.width,h:cv.height,err:gl.getError()}}};
-const z0=zoneAt(S.x,S.y);if(z0!=='main'){line=line.filter(z=>z!==z0);await room(z0)}{const c=cell(S.x,S.y);fl=c?(c-1)/100:0;S.eye=F+1.6+fl}render();meter(1);render();$('#load').classList.add('off');requestAnimationFrame(loop);stage('둘러보기');rooms();setTimeout(keep,small?6000:1500);setTimeout(async()=>{try{await CARS.load();HI.on=1;await hiTex(hour)}catch(e){console.warn('view',e)}},small?3500:600);if(small)setTimeout(()=>{mem.removeItem('again');mem.setItem('crashed',0)},60000);
-})().catch(e=>{console.error(e);document.querySelector('#msg').textContent='3D 화면을 여는 중 문제가 생겼습니다: '+e.message});
+function loop(t){const dt=Math.min(.05,(t-last)/1000||.016);const real=Math.min(.4,(t-last)/1000||.016);last=t;if(WALK.hold){requestAnimationFrame(loop);return}WALK.tick&&WALK.tick(dt,t);if(!RIG){step(dt)}if(!RIG||RIG.doors)doors(dt);turning(real);reel();render();if(RIG&&RIG.ad){adT=RIG.ad;ad+=(adT-ad)*(1-Math.exp(-dt*3))}else{meter();ad+=(adT-ad)*(1-Math.exp(-dt*2.2))}WALK.after&&WALK.after();if(!document.hidden&&!Q.get('scale')){avg+=(dt*1000-avg)*.05;if(++cnt>90){if(avg>24&&scale>.5){scale=Math.max(.5,scale*.85);cnt=0}else if(avg<13&&scale<1){scale=Math.min(1,scale*1.08);cnt=30}}}requestAnimationFrame(loop)}
+window.WALK={small,joy(x,y){jx=x;jy=y},look(x,y){S.ty+=x*.0032;S.tp=Math.max(-1.2,Math.min(1.2,S.tp+y*.0032))},reset(){S.vx=S.vy=0;for(const k in key)key[k]=0},FIN,set rig(v){RIG=v},get rig(){return RIG},setDoor,HI,CARS,hiTex,meter,get lum(){return[lum,ad]},S,DOOR,PK,toggle,doors,cell,zoneAt,gl,get film(){return film},reel,setHour,get hour(){return hour},get busy(){return busy},step,render,free,time(n=20){const p=new Uint8Array(4),t=performance.now();for(let i=0;i<n;i++){render();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,p)}return{ms:(performance.now()-t)/n,w:cv.width,h:cv.height,err:gl.getError()}}};
+const z0=zoneAt(S.x,S.y);if(z0!=='main'){line=line.filter(z=>z!==z0);await room(z0)}{const c=cell(S.x,S.y);fl=c?(c-1)/100:0;S.eye=F+1.6+fl}render();meter(1);render();$('#load').classList.add('off');requestAnimationFrame(loop);stage('walk');rooms();if(Q.has('stage'))document.body.classList.add('stage');setTimeout(keep,small?6000:1500);setTimeout(async()=>{try{await CARS.load();HI.on=1;await hiTex(hour)}catch(e){console.warn('view',e)}},small?3500:600);if(small)setTimeout(()=>{mem.removeItem('again');mem.setItem('crashed',0)},60000);
+})().catch(e=>{console.error(e);document.querySelector('#msg').textContent='The 3D view could not open: '+e.message});
