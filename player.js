@@ -33,7 +33,11 @@ let old=null;function swap(n,o){if(!cur||cur.n===n||!CL[n])return;const a=CL[cur
 const stop=()=>{if(old){old.wipe++;old.getContext('2d').clearRect(0,0,1920,1080);old.remove()}token++;cur=null;const i=box.querySelector('img');i&&i.remove();pool.slice().forEach(u=>u.used&&free(u))};
 // ---- everything into memory, in the order it will be needed
 let have=0,want=[];const names=Object.keys(CL),V='eterno-clips';
-async function store(){if(!/^http/.test(location.protocol)){have=names.length;return}let ca=null;try{ca=await caches.open(V);for(const q of await ca.keys())if(!names.some(n=>q.url.endsWith(DIR+n+'.mp4'+(CL[n].v?'?'+CL[n].v:''))))ca.delete(q)}catch(e){}
+const pics={},pic=n=>DIR+n+'.jpg'+(CL[n].v?'?'+CL[n].v:'');
+async function store(){
+ // the still of every scene first (9 MB together): a jump on a slow line then never shows an empty screen
+ const q=names.filter(n=>/^[sh]\d/.test(n)),one=async()=>{while(q.length){const n=q.shift(),i=pics[n]=new Image();await new Promise(r=>{i.onload=i.onerror=r;i.src=pic(n)})}};await Promise.race([Promise.all([one(),one(),one()]),sleep(15000)]);
+ if(!/^http/.test(location.protocol)){have=names.length;return}let ca=null;try{ca=await caches.open(V);for(const q of await ca.keys())if(!names.some(n=>q.url.endsWith(DIR+n+'.mp4'+(CL[n].v?'?'+CL[n].v:''))))ca.delete(q)}catch(e){}
  const todo=names.slice();while(todo.length){const k0=todo.findIndex(n=>want.includes(n)),n=todo.splice(k0<0?0:k0,1)[0],url=DIR+n+'.mp4'+(CL[n].v?'?'+CL[n].v:'');for(let k=0;k<4;k++){try{let r=ca&&await ca.match(url);if(!r){r=await fetch(url,{priority:'low'});if(!r.ok)throw r.status;if(ca)try{await ca.put(url,r.clone())}catch(e){}}const b=await r.blob();mem[n]=URL.createObjectURL(b.type.startsWith('video')?b:new Blob([b],{type:'video/mp4'}));break}catch(e){await sleep(3000*(k+1))}}have=Object.keys(mem).length;P.onload&&P.onload(have,names.length)}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cur&&!held)cur.v.play().catch(()=>{})});
 const P={show,ready,swap,stop,store,pause(){held=1;cur&&cur.v.pause()},resume(){held=0;cur&&cur.v.play().catch(()=>{})},get have(){return have},count:names.length,get now(){return cur&&{n:cur.n,t:cur.v.currentTime,vids:pool.length}}};return P};

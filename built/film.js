@@ -77,3 +77,5 @@ addEventListener('resize', () => tags(shown));
 if (FILM) v.src = 'film.mp4'; else v.remove();
 rest(0);
 window.__built = { jump: rest, state: () => ({ at, goal, t: v.currentTime, shown }) };
+// the other pictures follow one by one, so a jump finds its picture ready
+addEventListener('load', async () => { for (let i = 2; i <= last; i++) { load(i); const m = imgs[i]; if (!m.complete) await new Promise(r => { m.addEventListener('load', r, { once: true }); m.addEventListener('error', r, { once: true }); }); } });
