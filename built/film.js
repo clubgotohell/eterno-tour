@@ -3,13 +3,13 @@ const FILM = false;            // film.mp4 is ready
 const FPS = 24, STEP = 44;     // frames from one stop to the next
 const S = [
  ["How it's built", 'Two things in this living room look impossible. Both can be built.'],
- ['Solid stone is too heavy', 'Granite this size puts 6.6 tonnes on each square metre of floor. Homes are designed for about 0.2 tonnes.', '23', 't', 'Solid granite, 8.6 m³'],
+ ['Solid stone is too heavy', 'Granite this size puts 11 tonnes on each square metre of floor. Homes are designed for about 0.2 tonnes.', '36', 't', 'Solid granite, estimated'],
  ['Stone that froze as foam', 'Pumice is volcanic rock full of gas bubbles. The same boulder would weigh a quarter as much.', '0.64', 't/m³', 'Pumice. Granite is 2.65'],
- ['Only the skin is stone', 'Whole, it would still weigh 5.5 tonnes. Sliced to 80 mm and hung on a steel frame, it comes to about two.', '2', 't', 'Estimated stone and frame'],
- ['Twenty-four stones, one frame', 'Each stone is cut to fit its neighbours. Most can be lifted by two people.', '24', '', 'Stones, about 50 kg each'],
- ['Held by pins, not glue', 'Stone this thick is past the usual limit for glue. Stainless pins enter the back, and slotted brackets set each stone in line.', '80', 'mm', 'Stone thickness. Glued stone usually stops at 67 mm'],
+ ['Only the skin is stone', 'Whole, it would still weigh 8.7 tonnes. With the backs sawn off and the faces hung on a steel frame, it comes to about 2.6.', '2.6', 't', 'Estimated stone and frame'],
+ ['Thirty-five stones, one frame', 'Masons choose each stone to match the model, then trim its edges by hand until it fits its neighbour.', '35', '', 'Stones, 51 kg on average'],
+ ['Held by pins, not glue', 'Stone this thick is past the usual limit for glue. Stainless pins enter the back, and slotted brackets set each stone in line.', '90', 'mm', 'Average stone thickness. Glued stone usually stops at 67 mm'],
  ['The weight goes down', 'Pins pass the load to the frame, and the frame to the slab. A stay at the top braces it against earthquakes.'],
- ['Then the joints disappear', 'Each seam is filled with mortar and pumice dust, then textured like the stone.', '10', 'mm', 'Joint before filling'],
+ ['The joints hide in the cracks', 'Seams follow the lines where rock would split. Korean masons call this kind of fitting geurengi.', '4', 'mm', 'Joint between stones'],
  ['The wall is a machine', '78 cabinets hang on one frame. Each is thinner than a hand is wide.', '40', 'mm', 'Cabinet depth'],
  ['Five layers, 140 mm', 'Wall, brackets, rails, cabinets, modules. The rails are levelled, so the screen stays flat even where the wall is not.', '140', 'mm', 'Wall face to screen face'],
  ['It has to breathe', 'Cool air enters beside the screen, rises behind it and leaves through the ceiling.', '2.9', 'kW', 'Average heat from this wall'],

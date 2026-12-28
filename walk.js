@@ -16,7 +16,7 @@ for(const k of['error','unhandledrejection'])addEventListener(k,e=>{if(!done&&!$
 if(small&&crashed>2){mem.setItem('crashed',0);mem.removeItem('alive');fail('This phone stopped several times. Last step: '+(mem.getItem('stage')||'')+'. Tap to open again.');$('#load').onclick=()=>location.reload();return}
 if(!window.DecompressionStream)return fail('This browser is too old. Please update Chrome or Safari.');
 const gz=r=>new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-const TRY=(Q.get('film')||'').replace(/[^a-z]/g,''),DIR=(document.currentScript||{dataset:{}}).dataset.dir||'walk/';let got=0;const files=['apt.json','dec.jpg','main.bin.gz','main.lm.gz','doors.bin.gz','grid.gz','near.gz','led.jpg',...[0,1,2,3,4,5,6,7,8].flatMap(i=>['a'+i+'.jpg','n'+i+'.jpg']),...[0,1,2,3].flatMap(i=>['s'+i+'.jpg','sc'+i+'.jpg'])];
+const TRY=(Q.get('film')||'').replace(/[^a-z]/g,''),DIR=(document.currentScript||{dataset:{}}).dataset.dir||'walk/';const VER=((document.currentScript||{}).src||'').split('?')[1]||'',fetch=(u,o)=>window.fetch(VER&&typeof u==='string'&&u.startsWith(DIR)?u+'?'+VER:u,o);let got=0;const files=['apt.json','dec.jpg','main.bin.gz','main.lm.gz','doors.bin.gz','grid.gz','near.gz','led.jpg',...[0,1,2,3,4,5,6,7,8].flatMap(i=>['a'+i+'.jpg','n'+i+'.jpg']),...[0,1,2,3].flatMap(i=>['s'+i+'.jpg','sc'+i+'.jpg'])];
 const D={},V=small?4:99,todo=[...files],pull=async()=>{while(todo.length)await get(todo.shift())};   // a phone unpacks four files at a time
 const get=async f=>{const r=await fetch(TRY&&f==='led.jpg'?'films/'+TRY+'.jpg':DIR+(small?f.replace(/^([an]\d|s\d|sc\d|dec)\.jpg/,'$1p.jpg'):f));if(!r.ok)throw f;D[f]=f.endsWith('.json')?await r.json():f.endsWith('.gz')?await gz(r):await createImageBitmap(await r.blob(),{colorSpaceConversion:'none'});$('#bar i').style.width=(++got/(files.length+1)*90)+'%'};
 stage('files');try{await Promise.all(Array.from({length:Math.min(V,files.length)},pull))}
@@ -112,7 +112,7 @@ vec3 un(uint i){return vec3(float(i&511u),float((i>>9)&511u),float((i>>18)&511u)
 vec3 glow(sampler2D t){vec3 c=textureLod(t,vec2(.5),12.).rgb;return max(mix(vec3(dot(c,vec3(.3,.59,.11))),c,1.45),0.)*1.7;}
 invariant gl_Position;uniform mat4 vp;uniform float clipz,led;uniform sampler2D tE;out float cz;centroid out vec3 P,N,I;centroid out vec2 U;centroid out vec4 T;centroid out vec3 K;   // material, extra, room: the same at all three corners. Not 'flat': Safari rewrites every index list for that on each draw and fills the memory with gigabytes
 
-void main(){if(dr.z>1.){P=vec3(p.xy+dr.xy,p.z);N=n;}else{vec2 h=p.xy-dr.xy;P=vec3(dr.xy+h+vec2(h.x*dr.z-h.y*dr.w,h.x*dr.w+h.y*dr.z),p.z);N=vec3(n.xy+vec2(n.x*dr.z-n.y*dr.w,n.x*dr.w+n.y*dr.z),n.z);}U=uv;T=vec4(t.rgb*t.rgb*2.,t.a);K=vec3(float(m.x),float(m.y)/255.,float(m.z));I=un(irr)*LK*zl+un(irs)*skl;if(m.w>0u)I+=exp2(float(m.w)/16.-12.)*led*glow(tE);// floor mirror pass: feet of upright faces reach below the floor, so its blur never picks up the sky at the joint
+void main(){if(dr.z>1.){P=vec3(p.xy+dr.xy,p.z);N=n;}else{vec2 h=p.xy-dr.xy;P=vec3(dr.xy+h+vec2(h.x*dr.z-h.y*dr.w,h.x*dr.w+h.y*dr.z),p.z);N=vec3(n.xy+vec2(n.x*dr.z-n.y*dr.w,n.x*dr.w+n.y*dr.z),n.z);}U=uv;T=vec4(t.rgb*t.rgb*2.,t.a);K=vec3(float(m.x),float(m.y)/255.,float(m.z));I=un(irr)*LK*zl+un(irs)*skl;if(m.w>0u)I+=exp2(float(m.w)/16.-12.)*led*glow(tE)*(m.x==13u?.32:1.);// floor mirror pass: feet of upright faces reach below the floor, so its blur never picks up the sky at the joint
 vec3 q=P;cz=p.z;if(clipz>0.&&abs(n.z)<.5&&p.z<clipz+.012){q.z-=.7;cz=clipz+1.;}gl_Position=vp*vec4(q,1);}`;
 const FS=COMMON+`
 in float cz;
@@ -175,7 +175,7 @@ void main(){id=uint(K.x+.5);me=K.y;zi=uint(K.z+.5);
   vec3 dp1=dFdx(P),dp2=dFdy(P);vec2 d1=dFdx(U),d2=dFdy(U);vec3 p2=cross(dp2,G),p1=cross(G,dp1);vec3 tx=p2*d1.x+p1*d2.x,ty=p2*d1.y+p1*d2.y;float im=inversesqrt(max(max(dot(tx,tx),dot(ty,ty)),1e-20));
   vec2 nx=(x.gb*2.-1.)*1.25;vec3 q=P*1.9;vec3 w=pow(abs(G),vec3(4.));w/=w.x+w.y+w.z;vec3 g=w.x*texture(tN,vec3(q.yz,4.)).rgb+w.y*texture(tN,vec3(q.xz,4.)).rgb+w.z*texture(tN,vec3(q.xy,4.)).rgb;
   float near=smoothstep(3.5,.8,distance(P,eye));n=normalize(G+(tx*nx.x+ty*nx.y)*im+near*.5*vec3(g.x-.5,g.y-.5,g.x-g.y));
-  alb=y*mix(vec3(1.),hu,.16)*vec3(.97,1.,1.02)*(1.+near*.5*(g.z-.6));if(id==13u)alb=pow(x.r,1.7)*.60*mix(vec3(.97,.975,.965),hu,.12)*(1.+near*.45*(g.z-.6));ro=id==13u?.95:clamp(.92-y*.7,.55,.95);
+  alb=y*mix(vec3(1.),hu,.16)*vec3(.97,1.,1.02)*(1.+near*.5*(g.z-.6));if(id==13u)alb=pow(x.r,2.2)*.66*hu*(1.+near*.25*(g.z-.6));ro=id==13u?.95:clamp(.92-y*.7,.55,.95);
  }else{alb=T.rgb*dc;ro=max(T.a,.16);if(id==17u){vec2 g=(abs(G.x)>.6?P.yz:abs(G.y)>.6?P.xz:P.xy)/.024;float w=max(length(dFdx(g)),length(dFdy(g))),h=smoothstep(.30+.5*w,.30-.5*w,length(fract(g)-.5));alb*=1.-mix(h,.28,smoothstep(.4,.9,w))*.93;}}
  // widen roughness where the bump is too fine for the pixel
  vec3 dn=fwidth(n);ro=min(1.,sqrt(ro*ro+min(dot(dn,dn)*.35,.12)));
