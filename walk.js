@@ -51,7 +51,7 @@ const swing=d=>{const k=d.t*d.t*(3-2*d.t),q=k*d.a;if(d.slide)return[k*d.slide,0,
 const ends=d=>{const[a,b,c,s]=swing(d);if(d.slide)return[d.leaf[0]+a,d.cy,d.leaf[2]+a,d.cy];const p=d.tip[0]-a,q=d.tip[1]-b;return[a,b,a+p+p*c-q*s,b+q+p*s+q*c]};
 let shutAll=0;// reflections are captured with every door shut
 const doorsDraw=(u,glass)=>{gl.bindVertexArray(PK.doors.v);for(const d of DOOR)for(const r of d.r){if((r.part==='glass')!==!!glass)continue;const m=r.part!=='frame';if(m&&!shutAll&&d.t)gl.uniform4fv(u.dr,swing(d));draw(r);if(m)gl.uniform4f(u.dr,0,0,0,0)}};
-const seen=eye=>{const z=zoneAt(eye[0],eye[1]),s=new Set([z]);if(z==='master')s.add('main');   // its balcony stands behind the glass and belongs to the big package
+const seen=eye=>{const z=zoneAt(eye[0],eye[1]),s=new Set([z]);if(z==='master')s.add('main');if(z==='main'&&eye[1]<-1.14&&eye[0]>2)s.add('master');   // its balcony stands behind the glass and belongs to the big package
  if(!shutAll){const op=DOOR.filter(d=>!d.inner&&d.t>.001);if(z!=='main'&&op.some(d=>d.zone===z))s.add('main');if(s.has('main'))op.forEach(d=>s.add(d.zone))}return[...s].filter(k=>PK[k])};
 // ------------------------------------------------------------------ textures
 gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
@@ -107,17 +107,17 @@ vec3 view(vec3 d,float lod){float az=atan(d.x,d.y),el=d.z/max(length(d.xy),1e-3)
 `;
 const ZN=Object.keys(M.pk).filter(k=>k!=='doors'),SOLID=[[-12.54,7.18,-12.442,7.37]],NB=RECT.length+SOLID.length,   // SOLID: wall ends whose inner faces are not in the files
  LAMP=(Q.get('lamp')||'.80,.71,.58').split(',').map(Number),DEF=`#define LK vec3(${LAMP.map(v=>v.toFixed(3))})   // all lamps of the home: a little lower and warmer than baked\n#define NB ${NB}\n#define NZ ${ZN.length}\n#define GYM ${ZN.indexOf('gym')}\n#define WC1 ${ZN.indexOf('wc1')}\n#define MASTER ${ZN.indexOf('master')}\n#define NL ${NL}\n#define NP ${NP}\n#define FZ ${F.toFixed(3)}\n`;
-const VS=`layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in vec2 uv;layout(location=3)in vec4 t;layout(location=4)in uint irr;layout(location=5)in uvec4 m;layout(location=6)in uint irs;uniform vec3 skl;uniform vec4 dr;
+const VS=`layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in vec2 uv;layout(location=3)in vec4 t;layout(location=4)in uint irr;layout(location=5)in uvec4 m;layout(location=6)in uint irs;uniform vec3 skl,zl;uniform vec4 dr;
 vec3 un(uint i){return vec3(float(i&511u),float((i>>9)&511u),float((i>>18)&511u))*exp2(float(i>>27)-24.);}
 vec3 glow(sampler2D t){vec3 c=textureLod(t,vec2(.5),12.).rgb;return max(mix(vec3(dot(c,vec3(.3,.59,.11))),c,1.45),0.)*1.7;}
 invariant gl_Position;uniform mat4 vp;uniform float clipz,led;uniform sampler2D tE;out float cz;centroid out vec3 P,N,I;centroid out vec2 U;centroid out vec4 T;centroid out vec3 K;   // material, extra, room: the same at all three corners. Not 'flat': Safari rewrites every index list for that on each draw and fills the memory with gigabytes
 
-void main(){if(dr.z>1.){P=vec3(p.xy+dr.xy,p.z);N=n;}else{vec2 h=p.xy-dr.xy;P=vec3(dr.xy+h+vec2(h.x*dr.z-h.y*dr.w,h.x*dr.w+h.y*dr.z),p.z);N=vec3(n.xy+vec2(n.x*dr.z-n.y*dr.w,n.x*dr.w+n.y*dr.z),n.z);}U=uv;T=vec4(t.rgb*t.rgb*2.,t.a);K=vec3(float(m.x),float(m.y)/255.,float(m.z));I=un(irr)*LK+un(irs)*skl;if(m.w>0u)I+=exp2(float(m.w)/16.-12.)*led*glow(tE);// floor mirror pass: feet of upright faces reach below the floor, so its blur never picks up the sky at the joint
+void main(){if(dr.z>1.){P=vec3(p.xy+dr.xy,p.z);N=n;}else{vec2 h=p.xy-dr.xy;P=vec3(dr.xy+h+vec2(h.x*dr.z-h.y*dr.w,h.x*dr.w+h.y*dr.z),p.z);N=vec3(n.xy+vec2(n.x*dr.z-n.y*dr.w,n.x*dr.w+n.y*dr.z),n.z);}U=uv;T=vec4(t.rgb*t.rgb*2.,t.a);K=vec3(float(m.x),float(m.y)/255.,float(m.z));I=un(irr)*LK*zl+un(irs)*skl;if(m.w>0u)I+=exp2(float(m.w)/16.-12.)*led*glow(tE);// floor mirror pass: feet of upright faces reach below the floor, so its blur never picks up the sky at the joint
 vec3 q=P;cz=p.z;if(clipz>0.&&abs(n.z)<.5&&p.z<clipz+.012){q.z-=.7;cz=clipz+1.;}gl_Position=vp*vec4(q,1);}`;
 const FS=COMMON+`
 in float cz;
 centroid in vec3 P,N,I;centroid in vec2 U;centroid in vec4 T;centroid in vec3 K;uint id,zi;float me;out vec4 o;
-uniform vec3 eye;uniform sampler2DArray tA,tN,tSc,tSh;uniform sampler2D tL,tLs,tLd,tE,tR;uniform vec3 skl;uniform float led;uniform sampler2DArrayShadow tS;uniform mediump sampler2DArray tP;
+uniform vec3 eye;uniform sampler2DArray tA,tN,tSc,tSh;uniform sampler2D tL,tLs,tLd,tE,tR;uniform vec3 skl,zl;uniform float led;uniform sampler2DArrayShadow tS;uniform mediump sampler2DArray tP;
 uniform vec4 lp[NL],ld[NL];uniform vec3 lc[NL];uniform mat4 lm[NL];uniform vec4 pp[NP];uniform vec3 pa[NP],pb[NP];uniform float mode;uniform vec2 res;uniform float clipz;uniform vec4 cp;uniform ivec2 zr[NZ];uniform sampler2D tD;
 // the model seen from outside: cut open at a height, zones laid on the floor; plus finishes that can be exchanged
 uniform float topz,botz,ink,xk,rvw;uniform vec4 zb[24],zc[24];uniform int zn;uniform vec4 flr;uniform vec3 sof;uniform vec2 fly;
@@ -127,7 +127,7 @@ const vec3 MA[9]=vec3[9](vec3(.1956,.1438,.087),vec3(.4907),vec3(.2946,.3054,.32
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 vec3 one(int i,vec3 p,vec3 r,float lod){vec3 a=(pa[i]-p)/r,b=(pb[i]-p)/r,f=max(a,b);float t=max(min(f.x,min(f.y,f.z)),0.);return textureLod(tP,vec3(oct(normalize(p+r*t-pp[i].xyz)),float(i)),lod).rgb;}
 vec3 gN=vec3(0);
-vec3 probe(vec3 p,vec3 r,float lod){vec3 pq=p+gN;ivec2 pr=zr[int(zi)];vec3 s=vec3(0);float W=0.,bd=1e9;int bi=pr.x;for(int i=pr.x;i<pr.y;i++){vec3 q=max(pa[i]-pq,pq-pb[i]);float d=max(q.x,max(q.y,q.z)),w=clamp(1.-d/pp[i].w,0.,1.);if(d<bd){bd=d;bi=i;}w*=w;if(w<=0.)continue;s+=w*one(i,p,r,lod);W+=w;}return W>0.?s/W:one(bi,p,r,lod);}
+vec3 probe(vec3 p,vec3 r,float lod){vec3 pq=p+gN;ivec2 pr=zr[int(zi)];vec3 s=vec3(0);float W=0.,bd=1e9;int bi=pr.x;for(int i=pr.x;i<pr.y;i++){vec3 q=max(pa[i]-pq,pq-pb[i]);float d=max(q.x,max(q.y,q.z)),w=clamp(1.-d/pp[i].w,0.,1.);if(d<bd){bd=d;bi=i;}w*=w;if(w<=0.)continue;s+=w*one(i,p,r,lod);W+=w;}return (W>0.?s/W:one(bi,p,r,lod))*zl;}
 float D(float a,float h){float x=h*h*(a*a-1.)+1.;return a*a/(PI*x*x);}
 void main(){id=uint(K.x+.5);me=K.y;zi=uint(K.z+.5);
  if(cz<clipz||dot(cp,vec4(P,1))<0.||topz>0.&&P.z>topz||P.z<botz)discard;
@@ -137,7 +137,12 @@ void main(){id=uint(K.x+.5);me=K.y;zi=uint(K.z+.5);
   if(P.y<-1.?eye.y<P.y:abs(N.x)>.5?eye.x>P.x:eye.y>P.y){o=vec4(vec3(.002),1);return;}   // the back of a panel gives no light
   // real panels show their pixel pitch up close
   vec2 g=vec2(abs(N.x)>.5?P.y:P.x,P.z)/.0025;float k=smoothstep(.6,.15,max(length(dFdx(g)),length(dFdy(g))));vec2 q=fract(g)-.5;c*=mix(1.,smoothstep(.5,.28,length(q))*1.9,k);o=vec4(c*led,1);return;}
- if(id==8u){o=vec4(T.rgb*LK*9.,1);return;}
+ if(id==8u){vec3 e=T.rgb*LK*zl*9.;
+  if(abs(T.a-.3)<.02){vec2 q=(P.xy-vec2(-1.73,-3.))/1.3;e*=.85*exp(-3.4*dot(q,q));}   // guest room B: the round lamp fades out toward its rim
+  else if(abs(T.a-.5)<.02){float a=(P.x+8.94)/.7,b=(P.z-3.05)/1.7;e*=.30+1.5*exp(-.9*(a*a+b*b));e*=mix(vec3(1.05,.80,.62),vec3(1.),exp(-.5*(a*a+b*b)));}   // the bath of guest room A: a low sun behind the panel
+  else if(abs(T.a-.7)<.02){float s=P.y*1.05,z=(P.z-.85)/4.4,k=.5+.5*sin(s*3.1+1.1+1.3*sin(z*3.3+.6)),m=.5+.5*sin(z*5.2-s*1.7+.8*sin(s*4.1));float g=smoothstep(.02,.45,z)*smoothstep(1.05,.55,z);e=LK*9.*mix(vec3(.010,.0118,.0140),mix(vec3(.105,.038,.024),vec3(.125,.074,.056),m),clamp(g*(.25+.95*k*m),0.,1.));   // two sheets of matt polycarbonate with light behind them
+   float j=abs(fract((P.y+4.49)/.885)-.5);e*=1.-.85*smoothstep(.488,.494,j);}
+  o=vec4(e,1);return;}
  if(id==18u){vec3 g=normalize(N);if(!gl_FrontFacing)g=-g;vec3 r=reflect(normalize(P-eye),g),q=P,k=vec3(.86,.885,.87);
   if(abs(g.z)>.5){o=vec4(.006,.008,.007,1);return;}   // the cut edge of the glass
   if(int(zi)!=GYM){o=vec4(probe(P,r,0.)*k,1);return;}
@@ -170,12 +175,12 @@ void main(){id=uint(K.x+.5);me=K.y;zi=uint(K.z+.5);
   vec3 dp1=dFdx(P),dp2=dFdy(P);vec2 d1=dFdx(U),d2=dFdy(U);vec3 p2=cross(dp2,G),p1=cross(G,dp1);vec3 tx=p2*d1.x+p1*d2.x,ty=p2*d1.y+p1*d2.y;float im=inversesqrt(max(max(dot(tx,tx),dot(ty,ty)),1e-20));
   vec2 nx=(x.gb*2.-1.)*1.25;vec3 q=P*1.9;vec3 w=pow(abs(G),vec3(4.));w/=w.x+w.y+w.z;vec3 g=w.x*texture(tN,vec3(q.yz,4.)).rgb+w.y*texture(tN,vec3(q.xz,4.)).rgb+w.z*texture(tN,vec3(q.xy,4.)).rgb;
   float near=smoothstep(3.5,.8,distance(P,eye));n=normalize(G+(tx*nx.x+ty*nx.y)*im+near*.5*vec3(g.x-.5,g.y-.5,g.x-g.y));
-  alb=y*mix(vec3(1.),hu,.16)*vec3(.97,1.,1.02)*(1.+near*.5*(g.z-.6));if(id==13u)alb=pow(y/.05,1.15)*.034*vec3(.80,.97,1.0)*(1.+near*.5*(g.z-.6));ro=clamp(.92-y*.7,.55,.95);
+  alb=y*mix(vec3(1.),hu,.16)*vec3(.97,1.,1.02)*(1.+near*.5*(g.z-.6));if(id==13u)alb=pow(x.r,1.7)*.60*mix(vec3(.97,.975,.965),hu,.12)*(1.+near*.45*(g.z-.6));ro=id==13u?.95:clamp(.92-y*.7,.55,.95);
  }else{alb=T.rgb*dc;ro=max(T.a,.16);if(id==17u){vec2 g=(abs(G.x)>.6?P.yz:abs(G.y)>.6?P.xz:P.xy)/.024;float w=max(length(dFdx(g)),length(dFdy(g))),h=smoothstep(.30+.5*w,.30-.5*w,length(fract(g)-.5));alb*=1.-mix(h,.28,smoothstep(.4,.9,w))*.93;}}
  // widen roughness where the bump is too fine for the pixel
  vec3 dn=fwidth(n);ro=min(1.,sqrt(ro*ro+min(dot(dn,dn)*.35,.12)));
  vec3 F0=mix(vec3(.04),alb,me),dif=alb*(1.-me);float nv=max(dot(n,V),1e-3),al=max(ro*ro,.004);
- vec3 E=id<2u?texture(tL,U).rgb*LK+texture(tLs,U).rgb*skl+texture(tLd,U).r*led*glow(tE):I;   // the last term: light of the LED walls in the colour the film has right now
+ vec3 E=id<2u?texture(tL,U).rgb*LK*zl+texture(tLs,U).rgb*skl+texture(tLd,U).r*led*glow(tE):I;   // the last term: light of the LED walls in the colour the film has right now
  // the stored light has no direction, so let the bump lean it a little toward the open side
  if(id==5u&&G.z>.8&&P.z>1.8&&P.y>4.){float d1=length(P.xy-vec2(-10.42,5.36)),d2=length(P.xy-vec2(-10.12,5.22));E*=(1.-.8*exp(-max(d1-.048,0.)*26.))*(1.-.8*exp(-max(d2-.054,0.)*24.));}
  E*=clamp(1.+.9*(dot(n,normalize(vec3(-.1,.75,.55)))-dot(G,normalize(vec3(-.1,.75,.55)))),.4,1.6);
@@ -248,15 +253,18 @@ const CARS={on:0,async load(){const r=await fetch(DIR+'cars.gz'),J=JSON.parse(ne
   gl.uniform3f(u.uD,-.3716,-.6436,.6691);gl.uniform3fv(u.uS,m('S'));gl.uniform3fv(u.uZ,m('Z'));gl.uniform3fv(u.uH,m('H'));gl.uniform3fv(u.uA,m('A'));const K=m('K');gl.uniform4fv(u.uK,K);gl.uniformMatrix4fv(u.vp,false,vp);bind(19,gl.TEXTURE_2D,this.tO);gl.uniform1f(u.occ,1);
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthRange(.999,1.);gl.depthMask(false);gl.bindVertexArray(this.q.o);for(const q of K[1]>.02?[1,2]:[1]){gl.uniform1f(u.blob,q);if(w)gl.drawArraysInstanced(gl.TRIANGLES,0,6,w/8)}gl.depthMask(true);gl.uniform1f(u.blob,0);for(const k of this.k)for(const m of k.m)if(m.c){gl.bindVertexArray(m.o);gl.drawArraysInstanced(gl.TRIANGLES,0,m.n,m.c)}gl.depthRange(0,1);gl.disable(gl.BLEND)}};
 const hiBind=u=>{const a=HI[A.ha],b=HI[A.hb];bind(15,gl.TEXTURE_2D,a?a[0]:black);bind(16,gl.TEXTURE_2D,a?a[1]:black);bind(17,gl.TEXTURE_2D,b?b[0]:black);bind(18,gl.TEXTURE_2D,b?b[1]:black);gl.uniform2f(u.hk,a?1:0,b?1:0)};
-const PG=prog(VS,COMMON+`centroid in vec3 P,N;in float cz;out vec4 o;uniform vec3 eye;uniform mediump sampler2DArray tP;uniform sampler2D tG;uniform vec2 gp,res;uniform vec4 pp[NP];uniform vec3 pa[NP],pb[NP];uniform ivec2 pr;
+const PG=prog(VS,COMMON+`centroid in vec3 P,N;in float cz;out vec4 o;uniform vec3 eye;uniform mediump sampler2DArray tP;uniform sampler2D tG;uniform vec2 gp,res;uniform vec4 pp[NP];uniform vec3 pa[NP],pb[NP];uniform ivec2 pr;uniform vec3 zl;
 void main(){vec3 V=normalize(eye-P),n=normalize(N);if(dot(n,V)<0.)n=-n;vec3 c;
 if(gp.y>.5&&abs(n.y)>.9&&abs(P.y-gp.x)<.2)c=textureLod(tG,gl_FragCoord.xy/res,0.).rgb;// large panes: the room itself, drawn again from behind the glass
-else{vec3 r=reflect(-V,n);int i=pr.x;for(int j=pr.x;j<pr.y;j++)if(all(greaterThan(eye,pa[j]-.2))&&all(lessThan(eye,pb[j]+.2)))i=j;vec3 p=clamp(P,pa[i]+.01,pb[i]-.01),f=max((pa[i]-p)/r,(pb[i]-p)/r);c=textureLod(tP,vec3(oct(normalize(p+r*max(min(f.x,min(f.y,f.z)),0.)-pp[i].xyz)),float(i)),1.).rgb;}
+else{vec3 r=reflect(-V,n);int i=pr.x;for(int j=pr.x;j<pr.y;j++)if(all(greaterThan(eye,pa[j]-.2))&&all(lessThan(eye,pb[j]+.2)))i=j;vec3 p=clamp(P,pa[i]+.01,pb[i]-.01),f=max((pa[i]-p)/r,(pb[i]-p)/r);c=textureLod(tP,vec3(oct(normalize(p+r*max(min(f.x,min(f.y,f.z)),0.)-pp[i].xyz)),float(i)),1.).rgb*zl;}
 float k=.04+.96*pow(1.-max(dot(n,V),0.),5.);k*=.6;o=vec4(c*k,1.-(1.-k)*.955);}`,DEF);
 const PX=prog(VS,`centroid in vec3 P,N;in float cz;centroid in vec3 K;uint id;out vec4 o;uniform sampler2D tX;uniform vec2 res;uniform vec4 mp;void main(){id=uint(K.x+.5);if(id!=18u||abs(dot(mp.xyz,P)+mp.w)>.004||abs(dot(normalize(N),mp.xyz))<.9)discard;o=vec4(texture(tX,gl_FragCoord.xy/res).rgb*vec3(.86,.885,.87),1);}`,DEF);
-const setL=u=>{gl.uniform4fv(u.lp,M.lights.flatMap(l=>{const c=Math.cos(l.a/2);return[...l.p,(1-c)*Math.max(l.b,.05)]}));gl.uniform4fv(u.ld,M.lights.flatMap(l=>[...l.d,Math.cos(l.a/2)]));gl.uniform3fv(u.lc,M.lights.flatMap(l=>l.c.map((c,i)=>PK[l.z]?c*LAMP[i]*l.e/(4*Math.PI*Math.PI)*LIVE:0)));gl.uniformMatrix4fv(u.lm,false,new Float32Array(M.lights.flatMap(l=>[...l.m])))};
+const setL=u=>{gl.uniform4fv(u.lp,M.lights.flatMap(l=>{const c=Math.cos(l.a/2);return[...l.p,(1-c)*Math.max(l.b,.05)]}));gl.uniform4fv(u.ld,M.lights.flatMap(l=>[...l.d,Math.cos(l.a/2)]));gl.uniform3fv(u.lc,M.lights.flatMap(l=>l.c.map((c,i)=>PK[l.z]?c*LAMP[i]*zlOf(l.z)[i]*l.e/(4*Math.PI*Math.PI)*LIVE:0)));gl.uniformMatrix4fv(u.lm,false,new Float32Array(M.lights.flatMap(l=>[...l.m])))};
 const setP=u=>{if(u.zr)gl.uniform2iv(u.zr,ZN.flatMap(z=>PZ[z]));gl.uniform4fv(u.pp,PR.flatMap(p=>[p[0],p[1],p[2],p[9]||.7]));gl.uniform3fv(u.pa,PR.flatMap(p=>p.slice(3,6)));gl.uniform3fv(u.pb,PR.flatMap(p=>p.slice(6,9)))};
 const LIVE=+(Q.get('spot')||1.5);
+// the lamps of a room can be set by hand: colour and level. ZW is what was asked for, ZL what burns now
+const ONE=[1,1,1],ZL={master:[...ONE],red:[...ONE]},ZW={master:[...ONE],red:[...ONE]},zlOf=z=>shutAll?ONE:ZL[z]||ONE;let zlOn=0;
+const dimming=dt=>{let d=0;for(const z in ZL)for(let i=0;i<3;i++){const a=ZL[z][i],b=ZW[z][i];if(Math.abs(a-b)<.002){ZL[z][i]=b;continue}ZL[z][i]=Math.exp(Math.log(a)+(Math.log(b)-Math.log(a))*(1-Math.exp(-dt*5)));d=1}if(d||zlOn){gl.useProgram(PM.p);setL(PM.u)}zlOn=d};
 const bind=(i,tg,t)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(tg,t)};
 const mkP=()=>{const t=tex(gl.TEXTURE_2D_ARRAY,{min:gl.LINEAR_MIPMAP_LINEAR});gl.texStorage3D(gl.TEXTURE_2D_ARRAY,OM,gl.RGBA16F,OS,OS,NP);return t};
 let tP=mkP();const black=tex(gl.TEXTURE_2D);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));
@@ -271,12 +279,12 @@ const setA=u=>{gl.uniform1f(u.vk,A.k);gl.uniform2fv(u.sky,A.sky);if(u.skl)gl.uni
 function scene(vp,eye,w,h,mode,o={}){const zs=o.doll?Object.keys(PK).filter(k=>k!=='doors'):seen(o.at||eye),u=PM.u;
  gl.viewport(0,0,w,h);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LESS);gl.disable(gl.BLEND);gl.frontFace(o.flip?gl.CW:gl.CCW);texs();
  gl.useProgram(PM.p);bind(4,gl.TEXTURE_2D,mode?tR:black);gl.uniformMatrix4fv(u.vp,false,vp);gl.uniform3fv(u.eye,eye);gl.uniform1f(u.mode,mode);gl.uniform2f(u.res,w,h);gl.uniform1f(u.clipz,o.clip||-9);gl.uniform4fv(u.cp,o.cp||[0,0,0,1]);gl.uniform4f(u.dr,0,0,0,0);setA(u);setX(u,o.rig);
- for(const z of zs){const k=PK[z];gl.bindVertexArray(k.v);bind(2,gl.TEXTURE_2D,k.L);bind(10,gl.TEXTURE_2D,k.Ls);bind(14,gl.TEXTURE_2D,k.Ld||black);draw(o.cull?k.nofloor:k.opq)}
- doorsDraw(u);gl.frontFace(gl.CCW);if(o.doll)return;
+ for(const z of zs){const k=PK[z];gl.bindVertexArray(k.v);bind(2,gl.TEXTURE_2D,k.L);bind(10,gl.TEXTURE_2D,k.Ls);bind(14,gl.TEXTURE_2D,k.Ld||black);gl.uniform3fv(u.zl,zlOf(z));draw(o.cull?k.nofloor:k.opq)}
+ gl.uniform3fv(u.zl,ONE);doorsDraw(u);gl.frontFace(gl.CCW);if(o.doll)return;
  const B=[...SOLID.flat(),...RECT.filter(q=>!zs.includes(q.z)).flatMap(({r})=>[r[0]+.1,r[1]+.12,r[2]-.1,r[3]-.12])];gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);
  for(const[p,far]of mode&&CARS.on?[[PN,0],[PQ,2],[PSky,1]]:[[PN,0],[PSky,1]]){gl.useProgram(p.p);setA(p.u);gl.uniform3fv(p.u.eye,eye);gl.uniform4fv(p.u.cp,o.cp||[0,0,0,1]);gl.uniform1i(p.u.nb,B.length/4);if(B.length)gl.uniform4fv(p.u.bx,B);
   hiBind(p.u);if(far===2)CARS.draw(vp,eye);else if(far){gl.depthMask(false);gl.bindVertexArray(empty);gl.uniformMatrix4fv(p.u.iv,false,inv(vp));gl.drawArrays(gl.TRIANGLES,0,3)}else{gl.depthRange(.999,1.);gl.uniformMatrix4fv(p.u.vp,false,vp);gl.bindVertexArray(NV.o);gl.drawArrays(gl.TRIANGLES,0,NV.n);gl.depthRange(0,1)}}
- if(!o.noglass){gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(PG.p);bind(12,gl.TEXTURE_2D,o.gp?tG:black);setA(PG.u);gl.uniformMatrix4fv(PG.u.vp,false,vp);gl.uniform3fv(PG.u.eye,eye);gl.uniform4f(PG.u.dr,0,0,0,0);gl.uniform2f(PG.u.res,w,h);gl.uniform2f(PG.u.gp,o.gp||0,o.gp?1:0);for(const z of zs)if(PK[z].glass){gl.bindVertexArray(PK[z].v);gl.uniform2iv(PG.u.pr,PZ[z]);draw(PK[z].glass)}gl.uniform2iv(PG.u.pr,PZ.main);if(zs.includes('main'))doorsDraw(PG.u,1);gl.disable(gl.BLEND)}gl.depthMask(true)}
+ if(!o.noglass){gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.useProgram(PG.p);bind(12,gl.TEXTURE_2D,o.gp?tG:black);setA(PG.u);gl.uniformMatrix4fv(PG.u.vp,false,vp);gl.uniform3fv(PG.u.eye,eye);gl.uniform4f(PG.u.dr,0,0,0,0);gl.uniform2f(PG.u.res,w,h);gl.uniform2f(PG.u.gp,o.gp||0,o.gp?1:0);for(const z of zs)if(PK[z].glass){gl.bindVertexArray(PK[z].v);gl.uniform2iv(PG.u.pr,PZ[z]);gl.uniform3fv(PG.u.zl,zlOf(z));draw(PK[z].glass)}gl.uniform2iv(PG.u.pr,PZ.main);gl.uniform3fv(PG.u.zl,ONE);if(zs.includes('main'))doorsDraw(PG.u,1);gl.disable(gl.BLEND)}gl.depthMask(true)}
 // capture the probes twice, so reflections contain reflections
 const FSQ=`out vec2 u;void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);u=p;gl_Position=vec4(p*2.-1.,0,1);}`;
 let capture;{const CS=small?256:512,cube=gl.createTexture();gl.bindTexture(gl.TEXTURE_CUBE_MAP,cube);gl.texStorage2D(gl.TEXTURE_CUBE_MAP,Math.log2(CS)+1,gl.RGBA16F,CS,CS);gl.texParameteri(gl.TEXTURE_CUBE_MAP,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
@@ -385,13 +393,13 @@ function mirrors(vp,e,w,h){const zs=seen(e);let n=0;for(const[z,N,c,q]of MIR){if
 const GN=4.26,GS=-4.62;let scale=+(Q.get('scale')||1),last=0,avg=16,cnt=0,fc=0;const EX=+(Q.get('ex')||0);
 let pb=null,mT=0;const lumOf=(p,n)=>{let a=0,w=0;for(let i=0;i<n;i++){const l=.2126*p[i*4]+.7152*p[i*4+1]+.0722*p[i*4+2];a+=Math.log(Math.min(l,4)+2e-4);w++}return Math.exp(a/w)};
 const DIM=+(Q.get('dim')||.86),KEY={day:.075,dusk:.030,night:.026};let lum=0,WB=null;   // the eye adapts: rooms with lamps only are read almost neutral, the rest stays warm
-const goal=()=>Math.max(.85,Math.min(3.2,Math.pow(KEY[hour]/Math.max(lum,1e-5),.55)))*DIM*(/music|booth/.test(zoneAt(S.x,S.y))?.6:1);
+const goal=()=>Math.max(.85,Math.min(3.2,Math.pow(KEY[hour]/Math.max(lum,1e-5),.55)))*DIM*mood();const ZX={music:.6,booth:.6,guest:.55,red:.44},mood=()=>{const z=zoneAt(S.x,S.y),l=ZL[z];return(ZX[z]||1)*(l?Math.pow(l[0]*.3+l[1]*.59+l[2]*.11,.42):1)};
 function meter(now){const b=bl[bl.length-1],n=b.w*b.h;if(now){const p=new Float32Array(n*4);gl.bindFramebuffer(gl.FRAMEBUFFER,b.f);gl.readPixels(0,0,b.w,b.h,gl.RGBA,gl.FLOAT,p);lum=lumOf(p,n);ad=adT=goal();return}
  if(pb){if(gl.clientWaitSync(pb.s,0,0)===gl.TIMEOUT_EXPIRED)return;gl.bindBuffer(gl.PIXEL_PACK_BUFFER,pb.b);const p=new Float32Array(pb.n*4);gl.getBufferSubData(gl.PIXEL_PACK_BUFFER,0,p);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);gl.deleteBuffer(pb.b);gl.deleteSync(pb.s);lum=lumOf(p,pb.n);adT=goal();pb=null;return}
  if(++mT<12)return;mT=0;const q=gl.createBuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,b.f);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,q);gl.bufferData(gl.PIXEL_PACK_BUFFER,n*16,gl.STREAM_READ);gl.readPixels(0,0,b.w,b.h,gl.RGBA,gl.FLOAT,0);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);pb={b:q,n,s:gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)};gl.flush()}
 function render(){const dpr=Math.min(devicePixelRatio||1,small?[1.6,1.25,1][lite]:2),w=Math.max(64,Math.round(cv.clientWidth*dpr*scale)),h=Math.max(64,Math.round(cv.clientHeight*dpr*scale));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}sizeTo(w,h);
- const e=[S.x,S.y,S.eye],cp=Math.cos(S.pitch),f=[Math.cos(S.yaw)*cp,Math.sin(S.yaw)*cp,Math.sin(S.pitch)],as=w/h,fy=as>1?2*Math.atan(Math.tan(.70)/Math.min(as,1.9)):1.15,P=persp(fy,as,.05,3000);let vp=mul(P,look(e,f,[0,0,1]));
- if(RIG){if(RIG.fov){const q=persp(RIG.fov,as,RIG.near||.05,RIG.near>1?RIG.near*40:3000);q[8]=-(RIG.sx||0);q[9]=-(RIG.sy||0);vp=mul(q,look(e,f,RIG.up||[0,0,1]))}}const doll=RIG&&RIG.doll;
+ const e=[S.x,S.y,S.eye],cp=Math.cos(S.pitch),f=[Math.cos(S.yaw)*cp,Math.sin(S.yaw)*cp,Math.sin(S.pitch)],as=w/h,fy=RIG&&RIG.vf?RIG.vf:as>1?2*Math.atan(Math.tan(.70)/Math.min(as,1.9)):1.15,P=persp(fy,as,.05,3000);let vp=mul(P,look(e,f,[0,0,1]));
+ if(RIG){if(RIG.fov){const q=persp(RIG.fov,as,RIG.near||.05,RIG.near>1?RIG.near*40:3000);q[8]=-(RIG.sx||0);q[9]=-(RIG.sy||0);vp=mul(q,look(e,f,RIG.up||[0,0,1]))}}const doll=RIG&&RIG.doll;if(RIG&&!doll&&RIG.sh&&!RIG.fov){const q=persp(fy,as,.05,3000);q[9]=-RIG.sh;vp=mul(q,look(e,f,[0,0,1]))}
  if(!doll){const mir=new Float32Array([1,0,0,0,0,1,0,0,0,0,-1,0,0,0,2*F,1]);gl.bindFramebuffer(gl.FRAMEBUFFER,fbR);scene(mul(vp,mir),[e[0],e[1],2*F-e[2]],RW,RH,0,{clip:F+.004,cull:1,flip:1,at:e});bind(4,gl.TEXTURE_2D,tR);gl.generateMipmap(gl.TEXTURE_2D);
  // the big panes mirror the real room: same lamps, same places, same film
  let gp=0;if(seen(e).includes('main')){const c=e[1]<-1.2?GS:GN,s=Math.sign(e[1]-c)||1,hf=Math.atan(Math.tan(fy/2)*as);if(-s*f[1]>-Math.sin(hf+.02)){gp=c;gl.bindFramebuffer(gl.FRAMEBUFFER,fbG);scene(mul(vp,new Float32Array([1,0,0,0,0,-1,0,0,0,0,1,0,0,2*c,0,1])),[e[0],2*c-e[1],e[2]],RW,RH,0,{cp:[0,s,0,-s*c],flip:1,at:e,noglass:1})}}
@@ -399,7 +407,7 @@ function render(){const dpr=Math.min(devicePixelRatio||1,small?[1.6,1.25,1][lite
  gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(empty);let src=tC;gl.useProgram(PD.p);gl.uniform1i(PD.u.t,0);for(const b of bl){gl.bindFramebuffer(gl.FRAMEBUFFER,b.f);gl.viewport(0,0,b.w,b.h);bind(0,gl.TEXTURE_2D,src);gl.drawArrays(gl.TRIANGLES,0,3);src=b.t}
  gl.useProgram(PU.p);gl.uniform1i(PU.u.t,0);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);for(let i=bl.length-1;i>0;i--){const b=bl[i-1];gl.bindFramebuffer(gl.FRAMEBUFFER,b.f);gl.viewport(0,0,b.w,b.h);bind(0,gl.TEXTURE_2D,bl[i].t);gl.drawArrays(gl.TRIANGLES,0,3)}gl.disable(gl.BLEND);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.useProgram(PT.p);gl.uniform1i(PT.u.t,0);gl.uniform1i(PT.u.b,1);gl.uniform1f(PT.u.ex,EX||A.ex*ad);{const g=/music|booth/.test(zoneAt(S.x,S.y))?[.80,1,1.46]:[.96,1,1.09];WB=WB?WB.map((v,i)=>v+(g[i]-v)*.05):g}gl.uniform3fv(PT.u.wb,WB);gl.uniform1f(PT.u.tm,fc%64);bind(0,gl.TEXTURE_2D,tC);bind(1,gl.TEXTURE_2D,bl[0].t);gl.drawArrays(gl.TRIANGLES,0,3);fc++}
-function loop(t){const dt=Math.min(.05,(t-last)/1000||.016);const real=Math.min(.4,(t-last)/1000||.016);last=t;if(WALK.hold){requestAnimationFrame(loop);return}WALK.tick&&WALK.tick(dt,t);if(!RIG){step(dt)}if(!RIG||RIG.doors)doors(dt);turning(real);reel();render();if(RIG&&RIG.ad){adT=RIG.ad;ad+=(adT-ad)*(1-Math.exp(-dt*3))}else{meter();ad+=(adT-ad)*(1-Math.exp(-dt*2.2))}WALK.after&&WALK.after();if(!document.hidden&&!Q.get('scale')){avg+=(dt*1000-avg)*.05;if(++cnt>90){if(avg>24&&scale>.5){scale=Math.max(.5,scale*.85);cnt=0}else if(avg<13&&scale<1){scale=Math.min(1,scale*1.08);cnt=30}}}requestAnimationFrame(loop)}
-window.WALK={small,knock,joy(x,y){jx=x;jy=y;hand=true},look(x,y){S.ty+=x*.0032;S.tp=Math.max(-1.2,Math.min(1.2,S.tp+y*.0032))},reset(){S.vx=S.vy=0;for(const k in key)key[k]=0},FIN,set rig(v){RIG=v},get rig(){return RIG},setDoor,HI,CARS,hiTex,meter,get lum(){return[lum,ad]},S,DOOR,PK,toggle,doors,cell,zoneAt,gl,get film(){return film},reel,setHour,get hour(){return hour},get busy(){return busy},step,render,free,time(n=20){const p=new Uint8Array(4),t=performance.now();for(let i=0;i<n;i++){render();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,p)}return{ms:(performance.now()-t)/n,w:cv.width,h:cv.height,err:gl.getError()}}};
+function loop(t){const dt=Math.min(.05,(t-last)/1000||.016);const real=Math.min(.4,(t-last)/1000||.016);last=t;if(WALK.hold){requestAnimationFrame(loop);return}WALK.tick&&WALK.tick(dt,t);if(!RIG){step(dt)}if(!RIG||RIG.doors)doors(dt);turning(real);reel();dimming(dt);render();if(RIG&&RIG.ad){adT=RIG.ad;ad+=(adT-ad)*(1-Math.exp(-dt*3))}else{meter();ad+=(adT-ad)*(1-Math.exp(-dt*2.2))}WALK.after&&WALK.after();if(!document.hidden&&!Q.get('scale')){avg+=(dt*1000-avg)*.05;if(++cnt>90){if(avg>24&&scale>.5){scale=Math.max(.5,scale*.85);cnt=0}else if(avg<13&&scale<1){scale=Math.min(1,scale*1.08);cnt=30}}}requestAnimationFrame(loop)}
+window.WALK={small,ZL,ZW,dimming,knock,joy(x,y){jx=x;jy=y;hand=true},look(x,y){S.ty+=x*.0032;S.tp=Math.max(-1.2,Math.min(1.2,S.tp+y*.0032))},reset(){S.vx=S.vy=0;for(const k in key)key[k]=0},FIN,set rig(v){RIG=v},get rig(){return RIG},setDoor,HI,CARS,hiTex,meter,get lum(){return[lum,ad]},S,DOOR,PK,toggle,doors,cell,zoneAt,gl,get film(){return film},reel,setHour,get hour(){return hour},get busy(){return busy},step,render,free,time(n=20){const p=new Uint8Array(4),t=performance.now();for(let i=0;i<n;i++){render();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,p)}return{ms:(performance.now()-t)/n,w:cv.width,h:cv.height,err:gl.getError()}}};
 const z0=zoneAt(S.x,S.y);if(z0!=='main'){line=line.filter(z=>z!==z0);await room(z0)}{const c=cell(S.x,S.y);fl=c?(c-1)/100:0;S.eye=F+1.6+fl}render();meter(1);render();$('#load').classList.add('off');requestAnimationFrame(loop);stage('walk');rooms();if(Q.has('stage'))document.body.classList.add('stage');setTimeout(keep,small?6000:1500);setTimeout(async()=>{try{await CARS.load();HI.on=1;await hiTex(hour)}catch(e){console.warn('view',e)}},small?3500:600);if(small)setTimeout(()=>{mem.removeItem('again');mem.setItem('crashed',0)},60000);
 })().catch(e=>{console.error(e);document.querySelector('#msg').textContent='The 3D view could not open: '+e.message});

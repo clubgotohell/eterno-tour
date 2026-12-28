@@ -20,7 +20,7 @@ const css=(W,t)=>{const s=W.document.createElement('style');s.textContent=t;W.do
 const setup={
  o(W){keys(W);css(W,'#bs{display:none!important}@media(min-aspect-ratio:1/1){#s19 h2{font-size:min(4.7vw,11vh)}}');W.addEventListener('opening:end',()=>at(cur).f==='o'&&at(cur+1).f!=='o'&&go(cur+1));W.document.addEventListener('click',()=>setTimeout(sync,0));W.document.addEventListener('pointerup',()=>setTimeout(sync,0));give()},
  s(W){keys(W);film=W.document.querySelector('#film')||W.document.querySelector('#open img');give();hold()},
- h(W){keys(W);W.addEventListener('home:finish',e=>LITE&&at(cur).f==='h'&&at(cur).i===10&&PLAY.swap(e.detail));hold()},
+ h(W){keys(W);W.addEventListener('home:finish',e=>LITE&&at(cur).f==='h'&&at(cur).i===10&&PLAY.swap(e.detail.f||e.detail.s?'v'+e.detail.f+e.detail.s:'h10'));W.addEventListener('home:lamp',e=>LITE&&at(cur).f==='h'&&at(cur).i===(e.detail.z==='red'?17:12)&&PLAY.swap(lampClip(e.detail.z,e.detail)));hold()},
  b(W){keys(W);css(W,'#back,#next,#scrub{display:none!important}footer{bottom:calc(clamp(22px,3.4vw,64px)*.5 + 50px)!important}#text{transform:translateY(-58%)!important}@media(max-aspect-ratio:1/1){footer{bottom:64px!important}#text{transform:none!important;bottom:110px!important}}')},
  w(W){keys(W);W.HOME.hold(1)}};
 // the same picture runs in the opening and under it, so nothing changes when the words leave
@@ -30,6 +30,7 @@ const hold=()=>{const k=at(cur).f,t=(f)=>{try{f()}catch(e){}};if(ok.h)t(()=>w('h
 function sync(){if(at(cur).f!=='o'||!ok.o||busy)return;const s=w('o').opening.step;if(s!==at(cur).i){cur=s;paint()}}
 const show=(k,now)=>{for(const n in F){F[n].classList.toggle('now',!!now);F[n].classList.toggle('on',n===k)}};
 const ms=t=>new Promise(r=>setTimeout(r,t)),frames=async n=>{while(n--)await new Promise(r=>requestAnimationFrame(r))};
+const lampClip=(z,{c,b})=>z==='red'?(c?'b'+c+'0':'h17'):c||b?'m'+c+b:'h12',lampNow=(H,z)=>lampClip(z,{c:H.lamps[z][0],b:H.lamps[z][1]});
 const PLAY=CITY?PLAYER($('#clips'),CL):null;
 let queued=null,stored=0;
 async function go(n){n=Math.max(0,Math.min(LAST,n));if(busy){queued=n;return}if(n===cur&&!walking)return;const p=cur<0?null:at(cur),q=at(n),k=q.f,i=q.i,step=cur>=0&&n===cur+1;if(walking)leave();if(n===cur)return;busy=1;cur=n;paint();
@@ -42,7 +43,7 @@ async function go(n){n=Math.max(0,Math.min(LAST,n));if(busy){queued=n;return}if(
   if(k==='h'){const H=w('h').HOME,into=p&&p.f==='s'&&step&&ok.s;
    if(PLAY&&into&&!LITE){await PLAY.show('s7',0,.35);w('s').GO(7);H.go(i,1);await ms(1700);show('h')}
    else if(LITE){const fly=step&&[7,8,9].includes(i);if(into){await PLAY.show('s7',0,.35);w('s').GO(7);await ms(1500)}
-    if(i!==2)await PLAY.show('h'+i,fly?0:null,into?.9:.7);H.go(i,!(fly||step&&p.f==='h'&&i!==10));if(!p||p.f!=='h')show('h',!p);if(i===10)PLAY.swap(H.finishes)}
+    if(i!==2&&i!==19)await PLAY.show('h'+i,fly?0:null,into?.9:.7);H.go(i,!(fly||step&&p.f==='h'&&i!==10));if(!p||p.f!=='h')show('h',!p);if(i===10){const q=H.finishes;PLAY.swap(q.f||q.s?'v'+q.f+q.s:'h10')}if(i===12||i===17)PLAY.swap(lampNow(H,i===17?'red':'master'))}
    else if(into){w('s').HOLD=0;w('s').GO(7);H.go(i,1);await ms(1250);show('h')}
    else if(p&&p.f==='h')H.go(i);else{H.go(i,1);show('h',!p)}
    if(p&&p.f!=='h')setTimeout(hold,1000);if(PLAY&&!LITE)setTimeout(()=>at(cur).f==='h'&&PLAY.stop(),1200)}
@@ -62,9 +63,9 @@ $('#live').onclick=live;if(window.USB)$('#live').remove();
 const bs=CH.map(([t,n])=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>go(n);$('#nav').insertBefore(b,$('.r'));return b});$('#nx').onclick=next;$('#pv').onclick=prev;
 function paint(){const{f,i}=at(cur),d=document.body.classList;d.toggle('film',f==='o');d.toggle('dark',f==='b'||f==='h'&&(i!==2||innerWidth<innerHeight));d.toggle('last',f==='h'&&i===18&&LITE);let c=0;CH.forEach(([,n],j)=>{if(cur>=n)c=j});bs.forEach((b,j)=>b.setAttribute('aria-current',j===c));try{history.replaceState(0,'',location.pathname+location.search+(cur?'#'+cur:''))}catch(e){}tell()}
 // ---------------------------------------------------------------- the phone in the presenter's hand
-const mode=()=>{const{f,i}=at(cur);if(f!=='h')return f==='s'&&!CITY?'look':'';if(i===18)return LITE?window.USB?'':walking===2?'walk':walking?'wait':'tape':'walk';return i===10?'swap':LITE?'':'look'};
+const mode=()=>{const{f,i}=at(cur);if(f!=='h')return f==='s'&&!CITY?'look':'';if(i===19)return '';if(i===18)return LITE?window.USB?'':walking===2?'walk':walking?'wait':'tape':'walk';return i===10?'swap':i===12?'lampm':i===17?'lampb':LITE?'':'look'};
 const state=()=>({i:cur,mode:mode(),lite:LITE?1:0});let said='';
-function cmd(c){const k=at(cur).f,H=walking===2?w('w').HOME:ok.h&&w('h').HOME;if(c.a==='next')next();else if(c.a==='prev')prev();else if(c.a==='go')go(+c.i||0);else if(c.a==='live')walking===2?(leave(),said='',tell()):live();else if(c.a==='look'){if(k==='h')H&&H.look(+c.x||0,+c.y||0);else if(k==='s'&&!CITY)w('s').LOOK(+c.x||0,+c.y||0)}else if(c.a==='door'&&k==='h')H&&H.door();else if(c.a==='joy'&&k==='h')H&&H.joy(+c.x||0,+c.y||0);else if(c.a==='fin'&&k==='h')w('h').HOME.finish(c.k?1:0,1);else if(c.a==='hour'&&k==='h'&&['day','dusk','night'].includes(c.h)){const W=walking===2?w('w'):w('h');W.WALK&&W.WALK.setHour&&W.WALK.setHour(c.h)}}
+function cmd(c){const k=at(cur).f,H=walking===2?w('w').HOME:ok.h&&w('h').HOME;if(c.a==='next')next();else if(c.a==='prev')prev();else if(c.a==='go')go(+c.i||0);else if(c.a==='live')walking===2?(leave(),said='',tell()):live();else if(c.a==='look'){if(k==='h')H&&H.look(+c.x||0,+c.y||0);else if(k==='s'&&!CITY)w('s').LOOK(+c.x||0,+c.y||0)}else if(c.a==='door'&&k==='h')H&&H.door();else if(c.a==='joy'&&k==='h')H&&H.joy(+c.x||0,+c.y||0);else if(c.a==='fin'&&k==='h')w('h').HOME.finish(c.k?1:0,1);else if(c.a==='lamp'&&k==='h')w('h').HOME.lamp(at(cur).i===17?'red':'master',c.k?1:0,+c.v||0);else if(c.a==='hour'&&k==='h'&&['day','dusk','night'].includes(c.h)){const W=walking===2?w('w'):w('h');W.WALK&&W.WALK.setHour&&W.WALK.setHour(c.h)}}
 const local=/^(localhost|127\.|192\.168\.|10\.|172\.)/.test(location.hostname)&&!Q.has('net');let es=null,net=null,code='',mate='',ack=0,remotes=0;
 function tell(){const s=JSON.stringify(state());if(s===said)return;said=s;if(es)fetch('/state',{method:'POST',body:s}).catch(()=>{});if(net)beat()}
 // over the internet: LINK carries encrypted messages, only the scene number and what the phone may control. The first phone that scans keeps the line.

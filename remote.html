@@ -29,10 +29,13 @@ nav{display:flex;height:19vh;min-height:108px;border-top:1px solid #2c3134}
 <header><h1 id="name">연결 중</h1><button id="time" aria-label="시간 다시 시작">0:00</button><button id="open">목록</button></header>
 <div id="say"></div>
 <div class="row" id="swap"><button data-k="0">바닥 바꾸기</button><button data-k="1">소파 바꾸기</button></div>
+<div class="row lamp" id="lm0"><button data-v="0">따뜻하게</button><button data-v="1">촛불</button><button data-v="2">주광</button><button data-v="3">노을</button></div>
+<div class="row lamp" id="lm1"><button data-k="1" data-v="0">밝기 100</button><button data-k="1" data-v="1">40</button><button data-k="1" data-v="2">10</button></div>
+<div class="row lamp" id="lm2"><button data-v="0">노을</button><button data-v="1">보라</button><button data-v="2">진홍</button><button data-v="3">파랑</button></div>
 <div class="row" id="tape"><button id="live">진짜 3D로 직접 걷기</button></div>
 <div class="row" id="hour"><button id="door">문 열고 닫기</button><button data-h="day">낮</button><button data-h="dusk">해 질 녘</button><button data-h="night">밤</button></div>
 <div id="ctl"><div id="joy"><span id="knob"></span></div><div id="pad">문질러서 둘러보기</div></div>
 <nav><button id="prev">이전</button><button id="next"><small>다음</small><b></b></button></nav>
 <div id="list" hidden></div>
-<script src="opening/script-ko.js"></script><script src="say.js"></script><script src="talk.js"></script><script src="link.js"></script><script src="remote.js?4"></script>
+<script src="opening/script-ko.js?2"></script><script src="say.js?2"></script><script src="talk.js?2"></script><script src="link.js"></script><script src="remote.js?5"></script>
 </body></html>

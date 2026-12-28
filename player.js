@@ -24,8 +24,8 @@ async function show(n,from,fade=.6){if(!CL[n])return stop();const my=++token,c=C
  const old=pool.filter(x=>x!==u&&(x.used)),go=async()=>{u.v.style.transition='none';u.v.style.opacity=0;u.v.style.zIndex=2;for(const o of old)o.v.style.zIndex=1;u.v.play().catch(()=>{});await shown(u.v);if(my!==token){free(u);return}u.v.style.transition=`opacity ${fade}s`;u.v.style.opacity=1;cur=u;loop(u);setTimeout(()=>{old.forEach(free);if(cur===u)for(const x of pool.slice())if(!x.used&&x.old)free(x)},fade*1000+80)};
  if(u.ok)await go();else{cur=null;for(const o of old){o.v.style.transition=`opacity ${fade}s`;o.v.style.opacity=0}u.set.then(()=>my===token&&u.v.readyState>1&&go())}}
 const ready=(n,from)=>{if(!CL[n])return;const at=from==null?CL[n].rest||0:from;for(const x of pool.slice())if(!x.used&&x.n!==n){x.age=(x.age||0)+1;if(x.age>2)free(x)}if(!pool.some(u=>u.n===n&&Math.abs(u.at-at)<.01&&!u.used))make(n,at)};
-// another floor or sofa: the same moment of the same view
-function swap({f,s}){const n=f||s?'v'+f+s:'h10';if(!cur||cur.n===n||!CL[n])return;const a=CL[cur.n],b=CL[n],t=cur.v.currentTime-a.loop,L=b.d-b.loop;return show(n,b.loop+(t>0?t%L:0)+.12,.5)}
+// another finish or light: the same moment of the same view
+function swap(n){if(!cur||cur.n===n||!CL[n])return;const a=CL[cur.n],b=CL[n],t=cur.v.currentTime-a.loop,L=b.d-b.loop;return show(n,b.loop+(t>0?t%L:0)+.12,.5)}
 const stop=()=>{token++;cur=null;const i=box.querySelector('img');i&&i.remove();pool.slice().forEach(u=>u.used&&free(u))};
 // ---- everything into memory, in the order it will be needed
 let have=0;const names=Object.keys(CL),V='eterno-clips';

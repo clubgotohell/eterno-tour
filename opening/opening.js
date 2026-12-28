@@ -27,6 +27,7 @@ const secs = [...Array(20)].map((_, i) => $('#s' + i));
 const el = {}; for (const id of ['night', 'cv', 'wall', 'flash', 'lit', 'glow', 'gym', 'fit', 'rule', 'start', 'art', 'nat', 'fut', 'ui', 'script', 'sp']) el[id] = $('#' + id);
 const set = {}; for (const [k, q] of Object.entries({ s0: '#s0', s1: '#s1', home: '#home2', snd: '#snd', nat: '#nat', fut: '#fut', five: '#s6', eq: '#eq', gym: '#gym', smart: '#smart' })) set[k] = chars(q);
 const lines = $$('#lines i'), walls = $$('#wall div'), dist = $$('#dist span');
+const lux = [...document.querySelectorAll('.lux div')];
 const sub = secs.map(s => s.querySelector('.sub')), why = $$('#why h2');
 
 let W = 0, H = 0, tall = false, fitSize = [0, 0], rows = null, img = null, imgW = 1, imgH = 1, box = [];
@@ -105,7 +106,7 @@ function draw(t, now) {
     const a = i ? t - i + 1 : 1, x = clamp(t - i), show = a > 0 && x < 1; s.style.visibility = show ? 'visible' : 'hidden'; if (!show) return;
     const e = clamp((a - .3) / .7), o = seg(x, 0, .34);
     s.style.opacity = 1 - io(o);
-    if (sub[i]) { const late = i > 12 ? seg(e, .82, 1) : seg(e, .6, 1); sub[i].style.opacity = late; }
+    if (sub[i]) { const late = i > 12 ? seg(e, .82, 1) : seg(e, .6, 1); sub[i].style.opacity = late; if (i === 7) lux.forEach((d, n) => { const k = seg(e, .5 + n * .14, .72 + n * .14); d.style.opacity = k; d.style.transform = `translateY(${(1 - k) * 16}px)`; }); }
     ({
       0() { set.s0.forEach((c, n) => { const k = inn(seg(x, n * .012, .3 + n * .012)); c.style.transform = `translateX(${-k * W}px)`; }); },
       1() { // arrives like a flight: far apart, then landing
