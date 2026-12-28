@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Eterno Cheongdam, 14th floor</title>
+<style>
+@font-face{font-family:"Mona Sans";src:url(site/mona.woff2) format("woff2");font-weight:200 900;font-stretch:75% 125%;font-display:swap}
+:root{--paper:#dde1e4;--ink:#15181a;--soft:#535b61;--hot:#c23b22;--line:#15181a2e;--m:clamp(22px,3.4vw,64px);--f:"Mona Sans","Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--paper);color:var(--ink);font:400 17px/1.65 var(--f);-webkit-font-smoothing:antialiased;text-wrap:pretty}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}button:focus-visible{outline:2px solid var(--hot);outline-offset:5px}
+@property --r{syntax:"<percentage>";inherits:true;initial-value:400%}
+#open{position:fixed;inset:0;color:#fff;--r:400%;-webkit-mask:radial-gradient(ellipse 34% 58% at 50% 56%,#000 calc(var(--r) - 78%),transparent var(--r));mask:radial-gradient(ellipse 34% 58% at 50% 56%,#000 calc(var(--r) - 78%),transparent var(--r))}
+#open img,#open video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%}
+#open .g{position:absolute;inset:0;background:linear-gradient(0deg,transparent 20%,#ff5a26 30%,#ff8a5a99 46%,transparent 78%);mix-blend-mode:soft-light}
+#open h1{position:absolute;inset:0;font-weight:300;font-stretch:115%;font-size:9.4vw;line-height:1;letter-spacing:-.045em;transition:opacity .5s}
+#open h1 span{position:absolute;top:27%}#open h1 span:first-child{right:calc(50% + 13.6vw)}#open h1 span:last-child{left:calc(50% + 13.6vw)}
+#open .w{position:absolute;left:var(--m);right:var(--m);bottom:calc(var(--m)*.9);display:flex;justify-content:space-between;align-items:flex-end;gap:30px;transition:opacity .4s}
+#open p{font-size:clamp(16px,1.25vw,22px);line-height:1.45;max-width:25em}
+body[data-s=story] #open{pointer-events:none}body[data-s=story] #open h1,body[data-s=story] #open .w{opacity:0}
+body.cut #open{display:none}
+#go{min-height:52px;padding:0 26px;background:#fff;color:var(--ink);font-weight:600;transition:background .25s,color .25s}#go:hover{background:var(--hot);color:#fff}#go:disabled{opacity:.7;cursor:default}
+body[data-s=story] #open{opacity:0;filter:brightness(1.7) saturate(.2);visibility:hidden}
+section{position:fixed;left:var(--m);top:50%;width:min(27vw,410px);transform:translateY(-50%);opacity:0;pointer-events:none;transition:opacity .35s}
+section.on{opacity:1;pointer-events:auto;transition:opacity .6s var(--d,1.4s)}
+section h2{text-wrap:balance;font-size:clamp(32px,3.3vw,60px);line-height:1.06;font-weight:300;font-stretch:115%;letter-spacing:-.03em}
+section p{margin-top:20px;color:var(--soft)}
+dl{margin-top:30px}dl div{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-top:1px solid var(--line)}dl div:last-child{border-bottom:1px solid var(--line)}dd{font-weight:500;white-space:nowrap}
+.big{font-size:clamp(76px,8.6vw,156px);line-height:1.02;font-weight:300;font-stretch:115%;letter-spacing:-.03em;margin-left:-.06em;color:var(--hot)}
+small{display:block;margin-top:18px;font-size:13px;line-height:1.55;color:var(--soft)}
+#nav{position:fixed;left:var(--m);right:var(--m);bottom:calc(var(--m)*.62);display:flex;align-items:center;gap:30px;opacity:0;transition:opacity .8s;pointer-events:none;font-size:15px}
+body[data-s=story] #nav{opacity:1;pointer-events:auto;transition-delay:var(--d,1.4s)}
+#nav button{min-height:44px;color:var(--soft)}#nav [aria-current=true]{color:var(--ink);font-weight:600}#nav [aria-current=true]::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--hot);margin-right:9px;vertical-align:.12em}
+#nav .r{margin-left:auto;display:flex;gap:6px}#nav .r button{width:48px;color:var(--ink);display:grid;place-items:center}#nav svg{width:22px;height:14px;fill:none;stroke:currentColor;stroke-width:1.4}#nav .r button:hover{color:var(--hot)}
+#cr{position:fixed;right:calc(var(--m) + 122px);bottom:calc(var(--m)*.62 + 12px);font-size:12px;color:var(--soft);opacity:0;transition:opacity .8s}body[data-s=story] #cr{opacity:.8}
+.l{position:fixed;left:0;top:0;white-space:nowrap;font-size:15px;line-height:1.3;opacity:0;transition:opacity .5s;pointer-events:none;--u:44px}.l.on:not(.hid){opacity:1}
+.l b,.l span{position:absolute;left:9px;font-weight:600}.l b{bottom:calc(var(--u) - 1px)}.l span{bottom:calc(var(--u) - 19px);font-weight:400;font-size:13px;color:var(--soft)}.l i{position:absolute;left:0;bottom:0;width:1px;height:calc(var(--u) + 16px);background:var(--ink)}
+.l:not(.w){text-shadow:0 0 5px #eef0f1,0 0 5px #eef0f1}.l.w{color:#fff}.l.w span{color:#ffffffcc}.l.w i{background:#fff}.l.r b,.l.r span{left:auto;right:9px}.l.p b{transform:none;left:0}.l.p i{display:none}
+@media(max-width:760px){#open h1{font-size:21vw}#open h1 span,#open h1 span:first-child,#open h1 span:last-child{left:var(--m);right:auto;top:4.5%}#open h1 span:last-child{top:calc(4.5% + 19vw)}#open .w{display:block}#open p{margin-bottom:20px}body{font-size:16px}section{top:calc(var(--m)*.9 + env(safe-area-inset-top));transform:none;width:auto;right:var(--m)}section p{margin-top:12px}dl{margin-top:16px}dl div{padding:8px 0}section small{margin-top:10px}#nav{gap:18px}#nav>button:not([aria-current=true]){display:none}#cr{display:none}.l{font-size:14px}}
+@media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important;transition-delay:0s!important}}
+</style></head>
+<body data-s="open"><canvas id="c" aria-label="White 3D model of Cheongdam and the Han River"></canvas><div id="lb" aria-hidden="true"></div>
+<div id="open"><picture><source media="(max-width:900px)" srcset="site/open_s.jpg"><img src="site/open.jpg" alt="Eterno Cheongdam from the Han River at dusk"></picture><div class="g"></div><h1><span>Future</span> <span>Crag</span></h1><div class="w"><p>A musician’s home on the fourteenth floor of Eterno Cheongdam, Seoul</p><button id="go" disabled>Start</button></div></div>
+<section aria-hidden="true"></section>
+<section><h2>Where the city meets the river</h2><p>106-7 Cheongdam-dong, Gangnam, Seoul. The Han River to the north, the low roofs of Cheongdam to the south.</p></section>
+<section><h2>How you arrive</h2><dl><div><dt>Apgujeong Rodeo</dt><dd>0.93 km</dd></div><div><dt>Cheongdam</dt><dd>0.97 km</dd></div></dl><small>Straight-line distance from the building. The planned Wirye–Sinsa Line would also stop at Cheongdam, with opening targeted for 2035.</small></section>
+<section><h2>Along the river, and across it</h2><p>Olympic-daero runs past the front door from east to west. Yeongdong Bridge crosses to the north bank.</p></section>
+<section><h2>Schools nearby</h2><dl><div><dt>Cheongdam Middle</dt><dd>0.55 km</dd></div><div><dt>Cheongdam Elementary</dt><dd>0.56 km</dd></div><div><dt>Eonbuk Elementary</dt><dd>1.00 km</dd></div><div><dt>Youngdong High</dt><dd>1.11 km</dd></div><div><dt>Bongeun Elementary</dt><dd>1.19 km</dd></div><div><dt>Kyunggi High</dt><dd>1.37 km</dd></div></dl><small>Straight-line distance. Assigned schools may differ.</small></section>
+<section><h2>The river stays in view</h2><div class="big" style="margin-top:22px">180°</div><p>At eye level on the fourteenth floor, nothing stands in the way of the river for a full kilometre. Here the water is about 620 m wide.</p><small>Calculated from building heights in the map data.</small></section>
+<section><h2>Rafael Moneo’s grid on the Han</h2><dl><div><dt>Floors</dt><dd>20 above, 4 below</dd></div><div><dt>Height</dt><dd>90.78 m</dd></div><div><dt>Residences</dt><dd>29</dd></div><div><dt>Completed</dt><dd>December 2023</dd></div></dl><small>The lit floor is the fourteenth, the home in this project.</small></section>
+<nav id="nav" aria-label="Chapters"><button data-i="1">Place</button><button data-i="2">Transit</button><button data-i="3">Schools</button><button data-i="4">River</button><button data-i="5">Building</button><span id="n" hidden></span><div class="r"><button id="pv" aria-label="Previous"><svg viewBox="0 0 22 14"><path d="M21 7H1M7 1 1 7l6 6"/></svg></button><button id="nx" aria-label="Next"><svg viewBox="0 0 22 14"><path d="M1 7h20M15 1l6 6-6 6"/></svg></button></div></nav>
+<div id="cr">Map data © OpenStreetMap contributors</div>
+<script>
+window.STORY=[
+{ch:0,e:[0,211.2,13],t:[0,7.2,44.5],f:55.8,fog:[0,0,3000,5000]},
+{ch:1,e:[620,-2050,1450],t:[-60,170,0],f:46,fog:[-60,200,1050,2150],on:{own:1},labels:[{t:'Eterno Cheongdam',p:[1,-3,92],up:50},{t:'Han River',p:[-560,480,0],k:'p w'},{t:'Yeongdong Bridge',p:[430,430,12],k:'w'}]},
+{ch:2,e:[-560,-2350,2150],t:[-380,-330,0],f:46,far:1.9,fog:[-250,-250,1250,2400],on:{sub:1},labels:[{t:'Apgujeong Rodeo',s:'Suin–Bundang Line',at:['st','압구정로데오']},{t:'Cheongdam',s:'Line 7',at:['st','청담'],up:74},{t:'Eterno Cheongdam',p:[1,-3,92]}]},
+{ch:2,e:[-1500,1500,900],t:[60,130,0],f:46,far:1.5,fog:[0,150,1250,2500],on:{road:1},labels:[{t:'Olympic-daero',p:[-420,85,8]},{t:'Yeongdong Bridge',p:[430,430,12],k:'w'},{t:'Gangbyeonbuk-ro',p:[-250,850,12]},{t:'Eterno Cheongdam',p:[1,-3,92]}]},
+{ch:3,e:[900,-3050,2150],t:[190,-620,0],f:46,far:1.9,fog:[150,-550,1300,2400],on:{school:1},labels:[{t:'Cheongdam Middle',at:['sch','청담중학교']},{t:'Cheongdam Elementary',at:['sch','서울청담초등학교'],up:92},{t:'Eonbuk Elementary',at:['sch','서울언북초등학교']},{t:'Youngdong High',at:['sch','영동고등학교']},{t:'Bongeun Elementary',at:['sch','서울봉은초등학교']},{t:'Kyunggi High',at:['sch','경기고등학교']},{t:'Eterno Cheongdam',p:[1,-3,92]}]},
+{ch:4,e:[560,-210,240],t:[-330,200,0],f:58,fog:[-200,200,1500,3300],on:{f14:1,river:1,fan:1,dusk:1},labels:[{t:'14th floor',p:[1,7,63],up:60}]},
+{ch:5,e:[-150,205,62],t:[0,0,47],f:44,far:1.5,fog:[0,0,60,620],on:{f14:1,dusk:1},sway:.2,labels:[{t:'14th floor',p:[-24,7,61.4],up:30}]}
+];
+</script><script src="start.js?12"></script></body></html>
