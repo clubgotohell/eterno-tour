@@ -2,7 +2,7 @@
    Both ends open a secure WebSocket to public MQTT relays (several at once, copies are dropped). What travels is encrypted with a key that exists only in
    the QR code, so a relay sees neither the scene number nor who is talking. Nothing is stored on the relays (no retained messages, QoS 0). */
 (()=>{
-const HOSTS=window.LINK_HOSTS||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt','wss://test.mosquitto.org:443/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+const HOSTS=window.LINK_HOSTS||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://mqtt.eclipseprojects.io:443/mqtt','wss://test.mosquitto.org:8081/mqtt'];
 const T=new TextEncoder,U=new TextDecoder,rnd=n=>crypto.getRandomValues(new Uint8Array(n)),b64=b=>btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,''),un=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 const str=s=>{const b=T.encode(s);return[b.length>>8,b.length&255,...b]},pack=(h,body)=>{const l=[];let n=body.length;do{let d=n%128;n=n>>7;l.push(n?d|128:d)}while(n);const o=new Uint8Array(1+l.length+body.length);o[0]=h;o.set(l,1);o.set(body,1+l.length);return o};
 function mqtt(url,topic,onmsg,onup){let ws,ping,buf=new Uint8Array(0),up=0,wait=1500,dead=0,guard;
