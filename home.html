@@ -12,8 +12,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 body.stage #help,body.stage #hour,body.stage #stick{display:none!important}
 /* scenes */
 section{position:fixed;inset:0;pointer-events:none;visibility:hidden;opacity:0;transition:opacity .35s,visibility 0s .35s}section.on{visibility:visible;opacity:1;transition:opacity .7s var(--d,.9s),visibility 0s}
-section.shade::before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#07080ae0 0,#07080aa8 17%,#07080a4d 27%,#07080a00 40%)}
-h2{font-weight:300;font-stretch:115%;letter-spacing:-.03em;line-height:1.03;text-wrap:balance}
+#walk::before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#07080ab0,#07080a00 22%),radial-gradient(ellipse 34% 52% at 100% 88%,#07080ac8,#07080a96 45%,#07080a00)}section.shade::before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#07080ae0 0,#07080aa8 17%,#07080a4d 27%,#07080a00 40%)}
+p{text-wrap:pretty}h2{font-weight:300;font-stretch:115%;letter-spacing:-.03em;line-height:1.03;text-wrap:balance}
 .top{display:flex;justify-content:space-between;gap:40px;position:absolute;left:var(--m);top:calc(var(--m)*.85);right:var(--m)}.top h2{font-size:min(4.6vw,9vh)}.top p{margin-top:.35em;width:min(33vw,30em);color:var(--soft)}
 .low{position:absolute;left:var(--m);right:var(--m);bottom:calc(var(--m)*.6 + 74px)}.low h2{font-size:min(7.6vw,15vh)}.low p{margin-top:.5em;max-width:33em;font-size:clamp(17px,1.35vw,24px);line-height:1.42}
 #crag::before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#07080ad0,#07080a00 45%),linear-gradient(90deg,#07080a94,#07080a78 24%,#07080a00 48%)}#crag h2{position:absolute;top:50%;font-size:min(13vw,30vh);transform:translateY(-58%);transition:transform 1.9s cubic-bezier(.16,.8,.2,1) .5s}#crag h2:first-of-type{left:var(--m);transform:translate(-14vw,-58%)}#crag h2:last-of-type{right:var(--m);transform:translate(14vw,-58%)}#crag.on h2{transform:translate(0,-58%)}
@@ -47,4 +47,4 @@ html.lite,html.lite body{background:none!important}html.lite #c,html.lite #snap,
 <div id="sc"></div>
 <div id="stick"><i></i></div><div id="help"></div><div id="hour" role="group" aria-label="Time of day"></div>
 <div id="load"><p id="msg">Loading</p><div id="bar"><i></i></div><small></small></div>
-<script>if(!/[?&]lite/.test(window.QS||location.search))document.write('<script src="walk.js?1798473237" data-dir="walk/"><\/script>')</script><script src="qr.js?1798473237"></script><script src="set.js?1798473237"></script><script src="home.js?1798473237"></script></body></html>
+<script>if(!/[?&]lite/.test(window.QS||location.search))document.write('<script src="walk.js?1798475907" data-dir="walk/"><\/script>')</script><script src="qr.js?1798475907"></script><script src="set.js?1798475907"></script><script src="home.js?1798475907"></script></body></html>

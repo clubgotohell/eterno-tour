@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8"><meta name="robots" content="noindex">
 <title>How it's built</title>
-<meta name="claude:search" content="A photoreal construction explainer in thirteen steps. A pumice boulder in a living room opens into twenty-four thin stones pinned to a steel frame, then an LED wall spreads into its layers and lights up. Step with the buttons or arrow keys, or scrub the slider. Dark rendered film, one dusk-orange accent. Also called an exploded view or assembly animation.">
+<meta name="claude:search" content="A photoreal construction explainer in thirteen steps. A pumice boulder in a living room opens into thirty-five stones pinned to a steel frame, then an LED wall spreads into its layers and lights up. Step with the buttons or arrow keys, or scrub the slider. Dark rendered film, one dusk-orange accent. Also called an exploded view or assembly animation.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 @font-face{font-family:"Mona Sans";src:url(mona-sans.woff2) format("woff2");font-weight:200 900;font-stretch:75% 125%;font-display:swap}
-:root{color-scheme:dark;--bg:#15181a;--ink:#dde1e4;--soft:#a3abb1;--dusk:#f0694a}
+:root{color-scheme:dark;--bg:#15181a;--ink:#dde1e4;--soft:#a3abb1;--dusk:#f0694a;--m:clamp(22px,3.4vw,64px)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 "Mona Sans",system-ui,sans-serif;overflow:hidden}
@@ -16,17 +16,17 @@ body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 "Mona Sans
 #film img{opacity:0;transition:opacity .45s}#film img.on{opacity:1}#film.run img{opacity:0;transition-duration:.12s}
 #veil{position:fixed;inset:0;pointer-events:none;background:linear-gradient(0deg,#040506b3,#04050600 16%),linear-gradient(90deg,#040506d9,#04050699 24%,#04050600 44%)}
 #veil.deep{background:linear-gradient(0deg,#040506b3,#04050600 16%),linear-gradient(90deg,#040506e6,#040506c7 26%,#04050600 56%)}
-#text{position:fixed;left:max(5vw,20px);top:50%;transform:translateY(-54%);width:min(30vw,420px);pointer-events:none}
-h1{font-weight:300;font-stretch:115%;letter-spacing:-.03em;font-size:clamp(28px,3.3vw,52px);line-height:1.06;margin:0 0 20px;text-wrap:balance}
-#text p{margin:0;color:var(--ink);max-width:36ch;font-size:17px}
-#num{margin-top:34px;font-weight:300;font-stretch:115%;letter-spacing:-.03em;font-size:clamp(52px,7vw,112px);line-height:1;white-space:nowrap}
+#text{position:fixed;left:var(--m);top:50%;transform:translateY(-54%);width:min(33vw,860px);pointer-events:none}
+h1{font-weight:300;font-stretch:115%;letter-spacing:-.03em;font-size:clamp(28px,4.1vw,108px);line-height:1.04;margin:0 0 .5em;text-wrap:balance}
+#text p{margin:0;color:var(--ink);max-width:34ch;text-wrap:pretty;font-size:clamp(16px,1.3vw,34px)}
+#num{margin-top:.34em;font-weight:300;font-stretch:115%;letter-spacing:-.03em;font-size:clamp(52px,8vw,210px);line-height:1;white-space:nowrap}
 #num small{font-size:.38em;letter-spacing:-.01em;margin-left:.18em}
-#cap{margin-top:8px;color:var(--soft);font-size:14px}
-#labels{transition:opacity .4s}#labels span{text-shadow:0 0 6px #000,0 0 2px #000;position:fixed;left:0;top:0;font-size:14px;white-space:nowrap;pointer-events:none;padding:2px 9px 2px 14px;background:#0b0d0ecc}
+#cap{margin-top:.5em;color:var(--soft);font-size:clamp(14px,.98vw,26px)}
+#labels{transition:opacity .4s}#labels span{text-shadow:0 0 6px #000,0 0 2px #000;position:fixed;left:0;top:0;font-size:clamp(14px,.98vw,26px);white-space:nowrap;pointer-events:none;padding:2px 9px 2px 14px;background:#0b0d0ecc}
 #labels span::after{content:"";position:absolute;left:3px;top:50%;width:1px;height:var(--up,0);background:#dde1e4b0}
 #labels span::before{content:"";position:absolute;left:0;top:calc(50% + var(--up,0px));width:6px;height:6px;margin-top:-3px;background:var(--dusk);border-radius:50%}
-footer{position:fixed;left:max(5vw,20px);right:max(5vw,20px);bottom:20px;display:flex;align-items:center;gap:20px}
-footer p{margin:0;color:var(--soft);font-size:13px;flex:1}
+footer{position:fixed;left:var(--m);right:var(--m);bottom:20px;display:flex;align-items:center;gap:20px}
+footer p{margin:0;color:var(--soft);font-size:clamp(13px,.86vw,23px);flex:1}
 button{font:inherit;color:var(--ink);background:#15181acc;border:1px solid #566067;height:46px;padding:0 22px;cursor:pointer;border-radius:0}
 button:hover{border-color:var(--ink)}button:disabled{opacity:.35;cursor:default}
 #next{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -38,6 +38,7 @@ input::-webkit-slider-thumb{appearance:none;width:3px;height:23px;margin-top:-11
 input::-moz-range-thumb{width:3px;height:23px;border:0;border-radius:0;background:var(--dusk)}
 #fail{position:fixed;inset:auto 0 45%;text-align:center;color:var(--soft)}
 @media(max-aspect-ratio:1/1){
+ #film img{object-position:var(--fx,62%) 50%}
  #veil,#veil.deep{background:linear-gradient(0deg,#040506 30%,#040506d0 42%,#04050600 54%)}
  #film>*{height:62%;bottom:auto}#labels{display:none}
  #text{top:auto;transform:none;bottom:138px;width:auto;right:20px;left:20px}
@@ -52,6 +53,6 @@ input::-moz-range-thumb{width:3px;height:23px;border:0;border-radius:0;backgroun
 <div id="veil"></div><div id="labels" aria-hidden="true"></div>
 <section id="text" aria-live="polite"><h1 id="h">How it's built</h1><p id="p">Two things in this living room look impossible. Both can be built.</p><div id="num"></div><div id="cap"></div></section>
 <footer><p>Concept detail. Final sizes need structural and mechanical calculation.</p><input id="scrub" type="range" min="0" max="12" step="0.01" value="0" aria-label="Move through the scenes"><button id="back">Back</button><button id="next">Next</button></footer>
-<script src="film.js?1798473237"></script>
+<script src="film.js?1798475907"></script>
 </body>
 </html>

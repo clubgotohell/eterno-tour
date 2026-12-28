@@ -16,10 +16,11 @@ const S = [
  ['Repaired from the front', 'A magnetic tool pulls out one module. The wall behind it is never opened.', '0.19', 'kg', 'One module, 300 × 112.5 mm'],
  ['All you see is rock and light', 'The steel, the cables and the joints are still there. They are only out of sight.'],
 ];
-const TAGS = {"5": [["Pins",66.1,39.6,12],["Threaded rod",57.2,46.6,16],["Slotted bracket",45.9,34,10],["Steel ring",37,39.5,9]], "9": [["Structural wall",39.8,19,4],["Brackets and anchors",47.3,21.8,14],["Rails, 100 mm",53,18.2,4],["Cabinets, 40 mm",61.8,17,8.5],["Modules",74,19,5]]};
+const TAGS = {"5": [["Pins",57.8,39.2,16],["Threaded rod",70,47,20],["Slotted bracket",84.1,27,12],["Steel ring",83.4,10,5]], "9": [["Structural wall",39.8,19,4],["Brackets and anchors",47.3,21.8,14],["Rails, 100 mm",53,18.2,4],["Cabinets, 40 mm",61.8,17,8.5],["Modules",74,19,5]]};
+const PHONE_X = { 0: 74, 1: 74, 3: 76, 4: 74, 6: 74, 7: 74, 12: 92 }; // tall screens: which part of the picture to keep
 const $ = id => document.getElementById(id), film = $('film'), v = $('v'), last = S.length - 1;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const imgs = S.map((s, i) => { const m = new Image(); m.alt = ''; m.dataset.src = `s${String(i).padStart(2, '0')}.jpg`; film.append(m); return m; });
+const imgs = S.map((s, i) => { const m = new Image(); m.alt = ''; m.dataset.src = `s${String(i).padStart(2, '0')}.jpg`; const f = PHONE_X[i]; if (f) m.style.setProperty('--fx', f + '%'); film.append(m); return m; });
 const load = i => { const m = imgs[i]; if (m && !m.src) m.src = m.dataset.src; };
 let at = 0, goal = 0, raf = 0, shown = -1;
 const T = p => (Math.min(p * STEP, last * STEP - 1) + .5) / FPS;
@@ -31,7 +32,7 @@ function copy(i) {
   $('back').disabled = i === 0; $('next').textContent = i === last ? 'Replay' : 'Next';
 }
 function tags(i) {
-  $('labels').replaceChildren(); $('veil').className = i === 2 ? 'deep' : ''; const r = innerWidth / innerHeight, k = 16 / 9;
+  $('labels').replaceChildren(); $('veil').className = i === 2 || i === last ? 'deep' : ''; const r = innerWidth / innerHeight, k = 16 / 9;
   for (const [t, x, y, up = 0] of TAGS[i] || []) { // same cover fit as the picture
     const w = r > k ? innerWidth : innerHeight * k, h = r > k ? innerWidth / k : innerHeight, e = document.createElement('span'), l = up / 100 * h;
     e.textContent = t; e.style.setProperty('--up', l + 'px'); $('labels').append(e); e.style.transform = `translate(${x / 100 * w - (w - innerWidth) * .62 - 3}px,${y / 100 * h - (h - innerHeight) / 2 - l - e.offsetHeight / 2}px)`;
