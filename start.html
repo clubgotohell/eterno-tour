@@ -33,9 +33,10 @@ body[data-s=story] #nav{opacity:1;pointer-events:auto;transition-delay:var(--d,1
 .l:not(.w){text-shadow:0 0 5px #eef0f1,0 0 5px #eef0f1}.l.w{color:#fff}.l.w span{color:#ffffffcc}.l.w i{background:#fff}.l.r b,.l.r span{left:auto;right:9px}.l.p b{transform:none;left:0}.l.p i{display:none}
 @media(max-width:760px){#open h1{font-size:21vw}#open h1 span,#open h1 span:first-child,#open h1 span:last-child{left:var(--m);right:auto;top:4.5%}#open h1 span:last-child{top:calc(4.5% + 19vw)}#open .w{display:block}#open p{margin-bottom:20px}body{font-size:16px}section{top:calc(var(--m)*.9 + env(safe-area-inset-top));transform:none;width:auto;right:var(--m)}section p{margin-top:12px}dl{margin-top:16px}dl div{padding:8px 0}section small{margin-top:10px}#nav{gap:18px}#nav>button:not([aria-current=true]){display:none}#cr{display:none}.l{font-size:14px}}
 @media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important;transition-delay:0s!important}}
+html.lite,html.lite body{background:none!important}html.lite #c,html.lite body[data-s=story] #open{display:none!important}
 </style></head>
 <body data-s="open"><script>if(window!==parent)document.body.classList.add('in')</script><canvas id="c" aria-label="White 3D model of Cheongdam and the Han River"></canvas><div id="lb" aria-hidden="true"></div>
-<div id="open"><picture><source media="(max-width:900px)" srcset="site/open_s.jpg"><img src="site/open.jpg" alt="Eterno Cheongdam from the Han River at dusk"></picture><h1><span>Future</span> <span>Crag</span></h1><div class="w"><p>A musician’s home on the fourteenth floor of Eterno Cheongdam, Seoul</p><button id="go" disabled>Start</button></div></div>
+<div id="open"><picture><source media="(max-width:900px)" srcset="site/open_s.jpg"><img src="site/open.jpg" alt="Eterno Cheongdam from the Han River at dusk"></picture><script>if(!/[?&]phone/.test(window.QS||location.search)&&!matchMedia("(pointer:coarse)").matches)document.write('<video id="film" muted loop autoplay playsinline preload="auto" src="site/open.mp4"><\/video>')</script><h1><span>Future</span> <span>Crag</span></h1><div class="w"><p>A musician’s home on the fourteenth floor of Eterno Cheongdam, Seoul</p><button id="go" disabled>Start</button></div></div>
 <section aria-hidden="true"></section>
 <section><h2>Where the city meets the river</h2><p>106-7 Cheongdam-dong, Gangnam, Seoul. The Han River to the north, the low roofs of Cheongdam to the south.</p></section>
 <section><h2>How you arrive</h2><dl><div><dt>Apgujeong Rodeo</dt><dd>0.93 km</dd></div><div><dt>Cheongdam</dt><dd>0.97 km</dd></div></dl><small>Straight-line distance from the building. The planned Wirye–Sinsa Line would also stop at Cheongdam, with opening targeted for 2035.</small></section>
@@ -57,4 +58,4 @@ window.STORY=[
 {ch:5,e:[95,190,72],t:[0,0,50],f:44,far:1.5,fog:[0,0,90,700],on:{f14:1,dusk:1},sway:.2,labels:[{t:'14th floor',s:'The home',p:[27.4,3,67.2],up:64,k:'L'}]},
 {ch:5,end:1,e:[15,27,68.4],t:[14,0,66.9],f:40,far:1,shift:0,fog:[0,0,60,500],on:{f14:1,dusk:1},sway:0}
 ];
-</script><script src="start.js?17"></script></body></html>
+</script><script src="start.js?19"></script></body></html>

@@ -3,15 +3,19 @@
 @font-face{font-family:"Mona Sans";src:url(site/mona.woff2) format("woff2");font-weight:200 900;font-stretch:75% 125%;font-display:swap}
 :root{--hot:#f0694a;--m:clamp(22px,3.4vw,64px)}*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden;background:#dde1e4;color:#15181a;font:400 15px/1.4 "Mona Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none}
 iframe{position:fixed;inset:0;width:100%;height:100%;border:0;opacity:0;visibility:hidden;transition:opacity .9s,visibility 0s .9s}iframe.on{opacity:1;visibility:visible;transition:opacity .9s}iframe.now{transition:none}iframe.quick{transition:opacity .38s,visibility 0s .38s}
-#fs{z-index:1}#fh{z-index:2}#fo{z-index:3}
+#clips{position:fixed;inset:0;z-index:0;background:#dde1e4}#clips video,#clips img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#clips video{opacity:0}body.dark #clips{background:#0b0c0d}
+#stage{position:fixed;inset:0}html.lite body{background:#0b0c0d}html.lite #stage{inset:auto;left:50%;top:50%;width:min(100vw,177.78vh);height:min(100vh,56.25vw);transform:translate(-50%,-50%);overflow:hidden}
+#fs{z-index:1}#fh{z-index:2}#fo{z-index:3}#fb{z-index:3}#fw{z-index:4}
 nav{position:fixed;z-index:5;left:var(--m);right:var(--m);bottom:calc(var(--m)*.5);height:46px;display:flex;align-items:center;gap:28px;transition:opacity .6s,color .6s;color:#15181a}body.dark nav{color:#e6e9eb;text-shadow:0 0 8px #000b,0 0 2px #0009}body.film nav{opacity:0;pointer-events:none}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;min-height:44px}nav>button{opacity:.6;white-space:nowrap}nav>button:hover{opacity:1}nav [aria-current=true]{opacity:1;font-weight:600}nav [aria-current=true]::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--hot);margin-right:9px;vertical-align:.12em}
 .r{margin-left:auto;display:flex;align-items:center;gap:4px}.r button{width:46px;display:grid;place-items:center}.r svg{width:22px;height:14px;fill:none;stroke:currentColor;stroke-width:1.5}.r button:hover{color:var(--hot)}
 :focus-visible{outline:2px solid var(--hot);outline-offset:3px}
-#qr{position:fixed;z-index:9;inset:0;background:#0b0c0dee;color:#e6e9eb;display:none;place-content:center;justify-items:center;gap:22px;text-align:center;font-size:20px}#qr.on{display:grid}#qr canvas{width:min(46vh,70vw);height:min(46vh,70vw);image-rendering:pixelated;background:#fff}#qr p{max-width:30em}
+#qr{position:fixed;z-index:9;inset:0;background:#0b0c0dee;color:#e6e9eb;display:none;place-content:center;justify-items:center;gap:22px;text-align:center;font-size:20px}#qr.on{display:grid}#qr canvas{width:min(46vh,70vw);height:min(46vh,70vw);image-rendering:pixelated;background:#fff}#qr p{max-width:30em}#new{font-size:15px;opacity:.7;text-decoration:underline;text-underline-offset:4px}
+#live{display:none;position:fixed;z-index:5;right:var(--m);top:calc(var(--m)*.8);padding:0 20px;height:48px;color:#e6e9eb;background:#0b0c0dcc;box-shadow:inset 0 0 0 1px #e6e9eb66}#live:hover{box-shadow:inset 0 0 0 1px #e6e9eb}body.last #live{display:block}body.walking #live{display:none}
 @media(max-width:900px){nav{gap:16px}nav>button:not([aria-current=true]){display:none}}
 </style></head><body class="film">
-<iframe id="fs" title="Site" allow="fullscreen"></iframe><iframe id="fh" title="Home" allow="fullscreen; autoplay"></iframe><iframe id="fo" title="Client" allow="fullscreen; autoplay" class="on now"></iframe>
+<div id="stage"><div id="clips"></div><iframe id="fs" title="Site" allow="fullscreen"></iframe><iframe id="fh" title="Home" allow="fullscreen; autoplay"></iframe><iframe id="fb" title="Construction"></iframe><iframe id="fw" title="Live walk" allow="fullscreen; autoplay"></iframe><iframe id="fo" title="Client" allow="fullscreen; autoplay" class="on now"></iframe>
 <nav id="nav" aria-label="Chapters"><span class="r"><button id="pv" aria-label="Previous"><svg viewBox="0 0 22 14"><path d="M21 7H1M7 1 1 7l6 6"/></svg></button><button id="nx" aria-label="Next"><svg viewBox="0 0 22 14"><path d="M1 7h20M15 1l6 6-6 6"/></svg></button></span></nav>
-<div id="qr"><canvas id="qc"></canvas><p id="qt"></p></div>
-<script src="qr.js"></script><script src="say.js"></script><script src="show.js?3"></script></body></html>
+<button id="live">Walk it live</button>
+</div><div id="qr"><canvas id="qc"></canvas><p id="qt"></p><button id="new">Make a new code</button></div>
+<script src="qr.js"></script><script src="opening/script-ko.js"></script><script src="say.js"></script><script src="talk.js"></script><script src="link.js"></script><script src="clips/clips.js"></script><script src="player.js"></script><script src="show.js?5"></script></body></html>

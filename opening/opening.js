@@ -146,6 +146,7 @@ let lx = innerWidth / 2, ly = innerHeight / 2;
 let t = 0, goal = 0, last = 0, force = null;
 function frame(now) {
   requestAnimationFrame(frame);
+  if (window.HOLD) { last = now; return; }
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   if (force !== null) { draw(force, now); return; }
   if (t !== goal) {

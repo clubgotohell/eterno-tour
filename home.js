@@ -1,7 +1,7 @@
 /* The home, told in scenes. Everything on screen is the tour engine itself (walk.js); this file only moves the camera, cuts the model open and lays the words over it.
    HOME.go(i,cut), HOME.count, HOME.step, HOME.scenes. The last scene hands over to free walking. */
 (()=>{
-const $=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)],D=Math.PI/180,Q=new URLSearchParams(location.search),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const $=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)],D=Math.PI/180,Q=new URLSearchParams(window.QS||location.search),LITE=Q.has('lite'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const sat=x=>Math.max(0,Math.min(1,x)),mix=(a,b,k)=>a+(b-a)*k,ease=k=>k*k*k*(k*(k*6-15)+10),out=k=>1-Math.pow(1-k,3);
 // cameras: O looks at a point from a distance (the opened model), P stands in a room
 const O=(t,R,az,el,fov=30,o={})=>({t,R,az,el,fov,...o}),P=(x,y,z,yaw,pitch,to=[0,0,0],o={})=>({p:[x,y,z],yaw,pitch,to,...o});
@@ -57,18 +57,19 @@ const asp=()=>innerWidth/innerHeight,tall=()=>asp()<.8,far=()=>tall()?1.2/asp():
 const orb=(c,k=0)=>{k+=tall()?90:0;const R=c.R*far(),a=(c.az+k)*D,e=c.el*D;return{p:[c.t[0]+R*Math.cos(e)*Math.cos(a),c.t[1]+R*Math.cos(e)*Math.sin(a),c.t[2]+R*Math.sin(e)],yaw:c.az+k+180,pitch:-c.el,fov:c.fov,sy:tall()?.0:c.sy||0,near:Math.max(.05,R*.4)}};
 const wrap=d=>((d+540)%360+360)%360-180;
 const FOV=()=>asp()>1?2*Math.atan(Math.tan(.70)/Math.min(asp(),1.9))/D:1.15/D;
-const pose=(s,t)=>{const c=s.cam;if(c.R)return orb(c,(s.sway||0)*Math.sin(t*.16));const k=1-Math.exp(-t/9);return{p:c.p.map((v,i)=>v+c.to[i]*k),yaw:c.yaw,pitch:c.pitch,fov:FOV(),sy:0}};
+// the slow drift comes to rest after ten seconds, so a recording can loop from there
+const REST=10,pose=(s,t)=>{const c=s.cam,q=Math.min(1,Math.max(0,t)/REST);if(c.R)return orb(c,(s.sway||0)*Math.sin(q*Math.PI/2));const k=.72*(1-(1-q)*(1-q));return{p:c.p.map((v,i)=>v+c.to[i]*k),yaw:c.yaw,pitch:c.pitch,fov:FOV(),sy:0}};
 const rigOf=s=>s.rig||null;
 const lerpRig=(a,b,k,s,tt)=>{const o={doll:1};for(const n of['ink','cap','zone','ad'])o[n]=mix(a[n]??(n==='ad'?1.25:0),b[n]??(n==='ad'?1.25:0),k);o.top=mix(a.top,b.top,k);o.draw=1;return o};
 function apply(g,tt,s){const r={doll:1,top:g.top,ink:g.ink,cap:g.cap,draw:g.draw??1,ad:g.ad||1.25,bg:[.0045,.005,.0056]};
  if(g.zone>0)r.zones=Z.map(([z,b],i)=>{const n=ZN.indexOf(z),a=s.id==='zones'?sat((tt-1.5-n*.55-(i%4)*.06)/.5):1;return{r:b,c:[...CZ[z],.86*ease(a)*g.zone]}}).filter(z=>z.c[3]>.01);return r}
 const snap=$('#snap'),sx=snap.getContext('2d');
-const shot=()=>new Promise(r=>{if(!W||W.hold){r();return}const f=W.after;W.after=()=>{W.after=f||null;const c=$('#c'),k=Math.min(1,1920/c.width);snap.width=c.width*k;snap.height=c.height*k;sx.drawImage(c,0,0,snap.width,snap.height);r()}});
+const shot=()=>new Promise(r=>{if(!W||W.hold||LITE){r();return}const f=W.after;W.after=()=>{W.after=f||null;const c=$('#c'),k=Math.min(1,1920/c.width);snap.width=c.width*k;snap.height=c.height*k;sx.drawImage(c,0,0,snap.width,snap.height);r()}});
 let gen=0,cam=null;
 if(tall()&&matchMedia('(pointer:coarse)').matches||Q.has('phone')){const m=document.createElement('img');m.src='site/rise_p.jpg';m.alt='';m.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover';S.find(s=>s.id==='rise').el.prepend(m);lab.classList.add('t')}
 async function go(i,cut){i=Math.max(0,Math.min(S.length-1,i));if(i===cur)return;const a=S[cur],b=S[i],my=++gen;cur=i;
  S.forEach((s,j)=>{s.el.classList.toggle('on',j===i);s.el.setAttribute('aria-hidden',j!==i);s.el.inert=j!==i});if(a)a.el.classList.toggle('up',i>S.indexOf(a));b.el.classList.remove('up');
- document.body.classList.toggle('stage',!b.walk);lab.dataset.s=b.id;const fly=a&&a.cam.R&&(b.cam.R||b.dive),d=cut||still||!a?0:fly?(b.slow||(b.dive?2.6:1.5)):1.1;
+ document.body.classList.toggle('stage',LITE||!b.walk);lab.dataset.s=b.id;const fly=a&&a.cam.R&&(b.cam.R||b.dive),d=cut||still||!a?0:fly?(b.slow||(b.dive?2.6:1.5)):1.1;
  document.documentElement.style.setProperty('--d',(cut?0:fly?d*.62:b.flat?0:.75)+'s');dispatchEvent(new CustomEvent('home:step',{detail:i}));if(!W)return;
  if(!fly&&d){await shot();if(my!==gen)return;snapA=1.0;snap.style.opacity=1}
  look=[0,0];lv=[0,0];from=fly&&cam?{...cam,p:[...cam.p],o:a.cam}:null;rf=fly?{...(a.rig),...(rigNow||{})}:null;t0=clock();dur=d;mode=fly?(b.dive?'dive':'fly'):'';if(b.walk){W.reset();W.rig=null;const c=b.cam;Object.assign(W.S,{x:c.p[0],y:c.p[1],eye:c.p[2],yaw:c.yaw*D,ty:c.yaw*D,pitch:c.pitch*D,tp:c.pitch*D})}}
@@ -94,15 +95,20 @@ function over(){if(!W.vp)return;const s=S[cur];if(!s)return;const t=clock()-t0,o
  dot.style.display=s.way?'':'none';if(s.way){const w=SV[sideWay.length].w,k=still?1:t<3.4?ease(sat((t-.7)/2.6)):1,f=k*(w.length-1),i=Math.min(w.length-2,f|0),q=pr([mix(w[i][0],w[i+1][0],f-i),mix(w[i][1],w[i+1][1],f-i),1.0]);dot.setAttribute('cx',q[0]);dot.setAttribute('cy',q[1])}}
 // ---------------------------------------------------------------- exchanging finishes
 let fa=null,fc=[0,0];const press=()=>{$$('#fl button').forEach((b,i)=>b.setAttribute('aria-pressed',i===fc[0]));$$('#so button').forEach((b,i)=>b.setAttribute('aria-pressed',i===fc[1]));$('#fn').textContent=FLOORS[fc[0]][0];$('#sn').textContent=SOFAS[fc[1]][0]};
-async function finish(k,i){i=(i+4)%4;if(fc[k]===i)return;fc[k]=i;press();if(!W)return;if(!k){await shot();snapA=1;snap.style.opacity=1;W.FIN.floor=FLOORS[i][1];W.FIN.fly=FLOORS[i][2]}else fa={a:[...W.FIN.sofa],b:SOFAS[i][1],t:0}}
+async function finish(k,i){i=(i+4)%4;if(fc[k]===i)return;fc[k]=i;press();dispatchEvent(new CustomEvent('home:finish',{detail:{f:fc[0],s:fc[1]}}));if(!W||LITE)return;if(!k){await shot();snapA=1;snap.style.opacity=1;W.FIN.floor=FLOORS[i][1];W.FIN.fly=FLOORS[i][2]}else fa={a:[...W.FIN.sofa],b:SOFAS[i][1],t:0}}
 $('#fl').onclick=e=>{const b=e.target.closest('button');if(b)finish(0,+b.dataset.i)};$('#so').onclick=e=>{const b=e.target.closest('button');if(b)finish(1,+b.dataset.i)};press();
 // ---------------------------------------------------------------- hands
 let pd=null,mv=0;const cv=$('#c');cv.addEventListener('pointerdown',e=>{pd=[e.clientX,e.clientY];mv=0});addEventListener('pointermove',e=>{if(!pd||S[cur]?.walk)return;HOME.look(e.clientX-pd[0],e.clientY-pd[1]);mv+=Math.abs(e.clientX-pd[0]);pd=[e.clientX,e.clientY]});addEventListener('pointerup',()=>pd=null);
-const HOME=window.HOME={scenes:S.map(({id,ch,ko,walk})=>({id,ch,ko,walk:!!walk})),count:S.length,get step(){return cur},go,next(){cur<S.length-1?go(cur+1):0},prev(){cur>0?go(cur-1):0},finish:(k,d)=>finish(k,fc[k]+d),
+const HOME=window.HOME={scenes:S.map(({id,ch,ko,walk})=>({id,ch,ko,walk:!!walk})),count:S.length,get step(){return cur},go,next(){cur<S.length-1?go(cur+1):0},prev(){cur>0?go(cur-1):0},get finishes(){return{f:fc[0],s:fc[1]}},finish:(k,d)=>finish(k,fc[k]+d),set(f,s){fc=[f,s];press();if(W){W.FIN.floor=FLOORS[f][1];W.FIN.fly=FLOORS[f][2];W.FIN.sofa=[...SOFAS[s][1]]}},
  look(x,y){if(S[cur]?.walk)return W&&W.look(x,y);look=[Math.max(-70,Math.min(70,look[0]+x*.16)),Math.max(-35,Math.min(35,look[1]+y*.16))]},joy(x,y){W&&W.joy(x,y)},hold(v){if(!W){HOME.held=v;return}W.hold=v?1:0;const f=W.film;if(f)v?f.pause():f.play().catch(()=>{})},get ready(){return!!(W&&W.ready)}};
 if(window===parent)addEventListener('keydown',e=>{if(S[cur]?.walk&&!['PageDown','PageUp'].includes(e.key))return;if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();HOME.next()}if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();HOME.prev()}});
 go(+(Q.get('s')||0),1);
+// recordings play behind this page: no engine, just the same camera sums so that names and lines sit where they belong
+if(LITE){document.documentElement.classList.add('lite');const mul=(a,b)=>{const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o},cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],nm=a=>{const l=Math.hypot(...a);return a.map(v=>v/l)},dt=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];let last=0;
+ window.WALK={lite:1,render:1,ready:1,S:{},FIN:{sofa:[0,0,0]},rig:null,film:null,reset(){},look(){},joy(){}};
+ const see=()=>{const s=WALK.S,g=WALK.rig;if(!g||!g.fov)return;const cp=Math.cos(s.pitch),f=[Math.cos(s.yaw)*cp,Math.sin(s.yaw)*cp,Math.sin(s.pitch)],r=nm(cr(f,[0,0,1])),u=cr(r,f),p=[s.x,s.y,s.eye],t=1/Math.tan(g.fov/2);WALK.vp=mul(new Float32Array([t/asp(),0,0,0,0,t,0,0,0,-(g.sy||0),-1,-1,0,0,-.1,0]),new Float32Array([r[0],u[0],-f[0],0,r[1],u[1],-f[1],0,r[2],u[2],-f[2],0,-dt(r,p),-dt(u,p),dt(f,p),1]))};
+ const go=t=>{requestAnimationFrame(go);const d=Math.min(.05,(t-last)/1000);last=t;if(W&&!W.hold){tick(d);see()}};requestAnimationFrame(go)}
 const iv=setInterval(()=>{if(!window.WALK||!WALK.render)return;clearInterval(iv);W=WALK;W.tick=tick;const st=()=>{over();W.after||(W.after=null)};const lp=()=>{requestAnimationFrame(lp);if(!W.hold)over()};lp();const c=cur;cur=-1;go(c,1);if(HOME.held)HOME.hold(1);
- if(!W.small)hiThumb()},60);
+ if(!W.small&&!LITE)hiThumb()},60);
 function hiThumb(){for(const b of $$('#fl button'))b.style.backgroundImage=b.style.backgroundImage.replace('p.jpg','.jpg')}
 })();
