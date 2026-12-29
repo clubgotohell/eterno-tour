@@ -8,7 +8,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:
 #help{position:fixed;left:24px;top:22px;text-shadow:0 1px 6px #000a;transition:opacity .8s;pointer-events:none}#help.off{opacity:0}
 #stick{position:fixed;left:28px;bottom:36px;width:112px;height:112px;border:1px solid #fff6;border-radius:50%;display:none;touch-action:none}#stick i{position:absolute;left:36px;top:36px;width:40px;height:40px;border-radius:50%;background:#fffc}
 #hour{position:fixed;right:24px;bottom:18px;display:flex;gap:4px}#hour button{font:inherit;color:#f3f0ea;background:none;border:0;border-bottom:2px solid transparent;padding:8px 10px;min-height:44px;cursor:pointer;opacity:.72;text-shadow:0 1px 6px #000c}#hour button[aria-pressed=true]{opacity:1;border-color:#e07a3f}#hour button:focus-visible{outline:2px solid #f3f0ea;outline-offset:2px}
-body.stage #help,body.stage #hour,body.stage #stick{display:none!important}
+#pdf{position:fixed;right:24px;top:12px;min-height:44px;display:flex;align-items:center;color:#f3f0ea;font-size:14px;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.3em;opacity:.8;text-shadow:0 1px 6px #000a}#help{right:140px}
+body.stage #pdf,body.stage #help,body.stage #hour,body.stage #stick{display:none!important}
 @media(pointer:coarse){#stick{display:block}}
-</style></head><body><canvas id="c"></canvas><div id="stick"><i></i></div><div id="help"></div><div id="hour" role="group" aria-label="Time of day"></div>
-<div id="load"><h1>Eterno Cheongdam, 14th floor</h1><p id="msg">Loading</p><div id="bar"><i></i></div><small>City outside the windows: map data © OpenStreetMap contributors</small></div><script src="walk.js?1798478272" data-dir="walk/"></script></body></html>
+</style></head><body><canvas id="c"></canvas><div id="stick"><i></i></div><div id="help"></div><a id="pdf" href="eterno-cheongdam.pdf" download target="_blank" rel="noopener" onclick="this.blur()">Download PDF</a><div id="hour" role="group" aria-label="Time of day"></div>
+<div id="load"><h1>Eterno Cheongdam, 14th floor</h1><p id="msg">Loading</p><div id="bar"><i></i></div><small>City outside the windows: map data © OpenStreetMap contributors</small></div><script src="walk.js?1798504065" data-dir="walk/"></script></body></html>
